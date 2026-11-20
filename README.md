@@ -9,7 +9,7 @@ Adapter un détecteur entraîné sur COCO à la classe `person` sur un petit jeu
 ## État d'avancement
 
 - [x] Initialisation du dépôt privé
-- [ ] Préparation des données (annotations, split, visualisation)
+- [x] Préparation des données (annotations, split, visualisation)
 - [ ] Fine-tuning du modèle
 - [ ] Évaluation et analyse des erreurs
 
