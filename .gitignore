@@ -19,4 +19,5 @@ outputs/*
 # Fichiers temporaires locaux
 gh_login.txt
 _*.py
+!references/detection/_utils.py
 _*.ps1
