@@ -35,6 +35,12 @@ pip install -r requirements.txt
 
 Le code est conçu pour tourner d'abord en local (CPU ou GPU), puis sur Google Colab si nécessaire. Les seeds et les chemins relatifs sont utilisés pour garantir la reproductibilité.
 
+PyTorch et TorchVision ne sont nécessaires qu'à partir de la tâche B ; les scripts de la tâche A tournent avec `numpy`, `Pillow` et `matplotlib` uniquement.
+
+## Suivi des tâches
+
+Voir [TASKS.md](TASKS.md) pour le découpage A / B / C et l'état d'avancement.
+
 ## Crédits
 
 - Sujet et consignes : Amine BOUSSIK — Université Internationale de Casablanca (UIC).
