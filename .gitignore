@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.venv/
+venv/
+.env
+
+# Données et artefacts générés (non versionnés)
+data/PennFudanPed/
+data/*.zip
+checkpoints/*
+!checkpoints/.gitkeep
+outputs/*
+!outputs/.gitkeep
+
+# Fichiers temporaires locaux
+gh_login.txt
+_*.py
+_*.ps1
