@@ -12,16 +12,16 @@ Découpage convenu avec l'utilisateur. Chaque tâche est annoncée comme termin�
 
 **Critère de fin atteint** : le protocole de données est reproductible et ne bougera plus.
 
-## B — Modèle et entraînement ⏳ À FAIRE
+## B — Modèle et entraînement — ✅ TERMINÉE
 
-- [ ] Copie des fichiers `references/detection/` du tutoriel TorchVision (`engine.py`, `utils.py`, `transforms.py`, `_utils.py`)
-- [ ] Classe `PennFudanDataset` PyTorch (images + boîtes + labels `person`)
-- [ ] Transforms (flip horizontal à l'entraînement, `ToTensor`)
-- [ ] Chargement de `fasterrcnn_resnet50_fpn` pré-entraîné COCO + remplacement de la tête (`num_classes = 2`)
-- [ ] Entraînement avec seeds fixées, gel des BatchNorm, checkpoint sauvegardé
-- [ ] Inférence sur val/test et sauvegarde des **prédictions brutes** dans `outputs/predictions_*.json`
+- [x] Copie des fichiers `references/detection/` du tutoriel TorchVision (`engine.py`, `utils.py`, `transforms.py`, `_utils.py`)
+- [x] Classe `PennFudanDataset` PyTorch (images + boîtes + labels `person`)
+- [x] Transforms (resize 800/1333, flip horizontal à l'entraînement, tenseur float)
+- [x] Chargement de `fasterrcnn_resnet50_fpn` pré-entraîné COCO + remplacement de la tête (`num_classes = 2`)
+- [x] Entraînement avec seeds fixées, gel des BatchNorm, checkpoint sauvegardé (`checkpoints/fasterrcnn_pedestrian.pth`, meilleur sur val)
+- [x] Inférence sur val/test et sauvegarde des **prédictions brutes** dans `outputs/predictions_val.json` et `outputs/predictions_test.json`
 
-**Critère de fin** : un checkpoint entraîné et des prédictions brutes réutilisables par la tâche C.
+**Critère de fin atteint** : checkpoint entraîné (meilleur val AP@0.50=1.0000, epoch 0) et prédictions brutes val/test générées.
 
 ## C — Évaluation et interface Streamlit ⏳ À FAIRE
 

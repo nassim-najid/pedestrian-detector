@@ -10,7 +10,7 @@ Adapter un détecteur entraîné sur COCO à la classe `person` sur un petit jeu
 
 - [x] Initialisation du dépôt privé
 - [x] Préparation des données (annotations, split, visualisation)
-- [ ] Fine-tuning du modèle
+- [x] Fine-tuning du modèle
 - [ ] Évaluation et analyse des erreurs
 
 ## Structure
