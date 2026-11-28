@@ -123,6 +123,8 @@ ICON_PATHS = {
     "image": '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
     "layers": '<path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
     "eye": '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+    "zoom": '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M11 8v6"/><path d="M8 11h6"/>',
+    "move": '<path d="M12 2v20"/><path d="M2 12h20"/><path d="m8 6 4-4 4 4"/><path d="m8 18 4 4 4-4"/><path d="m6 8-4 4 4 4"/><path d="m18 8 4 4-4 4"/>',
     "target": '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
     "check": '<path d="M20 6 9 17l-5-5"/>',
     "sparkles": '<path d="m12 3-1.4 4.6L6 9l4.6 1.4L12 15l1.4-4.6L18 9l-4.6-1.4L12 3Z"/><path d="M19 15v4"/><path d="M17 17h4"/>',
@@ -239,6 +241,18 @@ def detections_table(record: dict, threshold: float) -> pd.DataFrame:
     return pd.DataFrame(rows).sort_values("Score", ascending=False) if rows else pd.DataFrame()
 
 
+def zoom_crop(image: Image.Image, zoom: float, pan_x: float, pan_y: float) -> Image.Image:
+    """Recadre l'image pour un zoom 1× à 4× ; ``pan_x``/``pan_y`` sont en %."""
+    if zoom <= 1.0:
+        return image
+    width, height = image.size
+    crop_w = max(1, int(width / zoom))
+    crop_h = max(1, int(height / zoom))
+    left = int(pan_x / 100 * (width - crop_w))
+    top = int(pan_y / 100 * (height - crop_h))
+    return image.crop((left, top, left + crop_w, top + crop_h))
+
+
 def render_explorer(
     name: str,
     original: Image.Image,
@@ -251,6 +265,9 @@ def render_explorer(
     show_fine: bool,
     show_base: bool,
     show_original: bool,
+    zoom: float,
+    pan_x: float,
+    pan_y: float,
 ) -> None:
     annotated = original.copy()
 
@@ -278,19 +295,26 @@ def render_explorer(
     fine_scores = [s for s in fine_record.get("scores", []) if s >= threshold]
     base_scores = [s for s in base_record.get("scores", []) if s >= threshold]
 
+    view_original = zoom_crop(original, zoom, pan_x, pan_y)
+    view_annotated = zoom_crop(annotated, zoom, pan_x, pan_y)
+    zoom_note = f" · zoom {zoom:.1f}×" if zoom > 1.0 else ""
+
     if show_original:
         col_original, col_annotated, right = st.columns([1, 1, 1.15])
         with col_original:
             st.markdown(section_title("Image brute", "image"), unsafe_allow_html=True)
-            st.image(original, use_container_width=True)
+            st.image(view_original, use_container_width=True)
         with col_annotated:
-            st.markdown(section_title("Image annotée", "eye"), unsafe_allow_html=True)
-            st.image(annotated, use_container_width=True)
+            st.markdown(section_title(f"Image annotée{zoom_note}", "eye"), unsafe_allow_html=True)
+            st.image(view_annotated, use_container_width=True)
     else:
         col_annotated, right = st.columns([2, 1.15])
         with col_annotated:
-            st.markdown(section_title("Image annotée", "eye"), unsafe_allow_html=True)
-            st.image(annotated, use_container_width=True)
+            st.markdown(section_title(f"Image annotée{zoom_note}", "eye"), unsafe_allow_html=True)
+            st.image(view_annotated, use_container_width=True)
+
+    if zoom > 1.0:
+        st.caption("Utilisez les curseurs de déplacement dans la barre latérale pour explorer l’image.")
 
     with right:
         st.markdown(f'<div class="card"><div class="card-title">{icon("layers", 16)} Légende</div>', unsafe_allow_html=True)
@@ -494,7 +518,8 @@ def render_help() -> None:
         1. Choisissez une **image de test** dans la barre latérale.
         2. Réglez le **seuil de confiance** : plus il est haut, moins il y a de boîtes, mais elles sont plus sûres.
         3. Activez/désactivez les **couleurs** pour comparer terrain, modèle final et baseline.
-        4. Ouvrez l’onglet **Comparer** pour les chiffres, ou **Erreurs** pour voir où le modèle se trompe.
+        4. Utilisez le **zoom** et les curseurs de déplacement pour inspecter les détails d’une boîte.
+        5. Ouvrez l’onglet **Comparer** pour les chiffres, ou **Erreurs** pour voir où le modèle se trompe.
         """
     )
 
@@ -568,6 +593,25 @@ def main() -> None:
     show_base = st.sidebar.checkbox("Baseline COCO", value=True, label_visibility="collapsed")
 
     st.sidebar.markdown(section_title("Affichage", "eye"), unsafe_allow_html=True)
+    st.sidebar.markdown(sidebar_label("Zoom", "zoom"), unsafe_allow_html=True)
+    zoom = st.sidebar.slider(
+        "Zoom",
+        1.0, 4.0, 1.0, 0.25,
+        label_visibility="collapsed",
+        help="Agrandit l’image ; revenez à 1× pour voir l’image complète.",
+    )
+    pan_x = 50.0
+    pan_y = 50.0
+    if zoom > 1.0:
+        st.sidebar.markdown(sidebar_label("Déplacement horizontal", "move"), unsafe_allow_html=True)
+        pan_x = st.sidebar.slider(
+            "Déplacement horizontal", 0, 100, 50, label_visibility="collapsed"
+        )
+        st.sidebar.markdown(sidebar_label("Déplacement vertical", "move"), unsafe_allow_html=True)
+        pan_y = st.sidebar.slider(
+            "Déplacement vertical", 0, 100, 50, label_visibility="collapsed"
+        )
+
     st.sidebar.markdown(sidebar_label("Image originale à côté", "image"), unsafe_allow_html=True)
     show_original = st.sidebar.checkbox(
         "Image originale à côté", value=False, label_visibility="collapsed"
@@ -596,6 +640,9 @@ def main() -> None:
             show_fine=show_fine,
             show_base=show_base,
             show_original=show_original,
+            zoom=zoom,
+            pan_x=pan_x,
+            pan_y=pan_y,
         )
 
     with tab_compare:
