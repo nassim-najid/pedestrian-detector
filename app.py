@@ -13,6 +13,7 @@ from __future__ import annotations
 import html
 import json
 from pathlib import Path
+from urllib.parse import quote
 
 import numpy as np
 import pandas as pd
@@ -69,7 +70,10 @@ CSS = """
     box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
     margin-bottom: 12px;
   }
-  .card-title { font-weight: 700; color: #0f172a !important; margin-bottom: 10px; }
+  .card-title {
+    font-weight: 700; color: #0f172a !important; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
   .legend-row {
     display: flex; align-items: center; gap: 10px;
     padding: 7px 0; border-bottom: 1px dashed #e2e8f0;
@@ -81,16 +85,87 @@ CSS = """
     padding: 2px 9px; border-radius: 999px; margin-left: auto;
   }
   .muted { color: #475569 !important; font-size: 0.88rem; }
-  .metric-label { color: #64748b !important; font-size: 0.85rem; font-weight: 600; }
+  .metric-label {
+    color: #64748b !important; font-size: 0.85rem; font-weight: 600;
+    display: flex; align-items: center; gap: 7px;
+  }
   .metric-value { color: var(--accent) !important; font-size: 2rem; font-weight: 800; line-height: 1.1; }
   .metric-hint { color: #64748b !important; font-size: 0.8rem; margin-top: 6px; }
   .tip {
     background: #eff6ff; border-left: 4px solid #3b82f6;
     border-radius: 10px; padding: 10px 14px; color: #1e3a8a !important; font-size: 0.9rem;
+    display: flex; align-items: flex-start; gap: 9px;
   }
+  .tip svg { flex: none; margin-top: 1px; }
+  .section-title {
+    display: flex; align-items: center; gap: 9px;
+    font-weight: 700; font-size: 1.08rem; color: #0f172a !important;
+    margin: 10px 0 8px;
+  }
+  .section-title svg { flex: none; }
+  .sidebar-label {
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 650; color: #0f172a !important; margin: 4px 0 2px;
+  }
+  .sidebar-label svg { flex: none; }
   section[data-testid="stSidebar"] { background: #ffffff; }
 </style>
 """
+
+# Icônes vectorielles locales (style Feather) — aucunes dépendances réseau.
+ICON_PATHS = {
+    "walk": '<circle cx="13" cy="4" r="2"/><path d="m10 21 2-5-2-3-3 2"/><path d="m15 14 2 7"/><path d="M12 10l4-2 3 3"/><path d="m8 16-3 5"/>',
+    "search": '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    "chart": '<path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/>',
+    "alert": '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    "info": '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+    "sliders": '<path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/>',
+    "image": '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+    "layers": '<path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
+    "eye": '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+    "target": '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    "check": '<path d="M20 6 9 17l-5-5"/>',
+    "sparkles": '<path d="m12 3-1.4 4.6L6 9l4.6 1.4L12 15l1.4-4.6L18 9l-4.6-1.4L12 3Z"/><path d="M19 15v4"/><path d="M17 17h4"/>',
+}
+
+TAB_ICONS = ("search", "chart", "alert", "info")
+
+
+def icon(name: str, size: int = 18) -> str:
+    """SVG en ligne, la couleur suit le texte environnant (``currentColor``)."""
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
+        'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+        f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICON_PATHS[name]}</svg>'
+    )
+
+
+def tab_icons_css() -> str:
+    """Ajoute une icône vectorielle devant chaque onglet Streamlit."""
+    rules = []
+    for index, name in enumerate(TAB_ICONS):
+        svg = (
+            "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' "
+            "viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2' "
+            f"stroke-linecap='round' stroke-linejoin='round'>{ICON_PATHS[name]}</svg>"
+        )
+        uri = "data:image/svg+xml," + quote(svg)
+        rules.append(
+            f'[data-testid="stTab"][data-key="{index}"]::before {{'
+            'content:"";display:inline-block;width:16px;height:16px;'
+            'margin-right:8px;vertical-align:-3px;'
+            f'background-image:url("{uri}");background-size:contain;'
+            'background-repeat:no-repeat;}'
+        )
+    return "\n".join(rules)
+
+
+def section_title(text: str, name: str) -> str:
+    return f'<div class="section-title">{icon(name)} {html.escape(text)}</div>'
+
+
+def sidebar_label(text: str, name: str) -> str:
+    return f'<div class="sidebar-label">{icon(name, 16)} {html.escape(text)}</div>'
 
 
 @st.cache_data(show_spinner=False)
@@ -106,21 +181,24 @@ def badge(text: str, color: str) -> str:
     return f'<span class="badge" style="background:{color}">{html.escape(text)}</span>'
 
 
-def legend_row(color: str, title: str, description: str, count: int | None = None) -> str:
+def legend_row(
+    color: str, title: str, description: str, count: int | None = None, name: str = "check"
+) -> str:
     count_html = badge(str(count), color) if count is not None else ""
     return (
         '<div class="legend-row">'
         f'<span class="swatch" style="background:{color}"></span>'
+        f'{icon(name, 16)}'
         f'<span><b>{html.escape(title)}</b> — {html.escape(description)}</span>'
         f'{count_html}'
         "</div>"
     )
 
 
-def kpi_card(label: str, value: str, hint: str, color: str) -> str:
+def kpi_card(label: str, value: str, hint: str, color: str, name: str = "target") -> str:
     return (
         f'<div class="card" style="--accent:{color};border-top:4px solid {color}">'
-        f'<div class="metric-label">{html.escape(label)}</div>'
+        f'<div class="metric-label">{icon(name, 15)} {html.escape(label)}</div>'
         f'<div class="metric-value">{html.escape(value)}</div>'
         f'<div class="metric-hint">{html.escape(hint)}</div>'
         "</div>"
@@ -203,26 +281,28 @@ def render_explorer(
     if show_original:
         col_original, col_annotated, right = st.columns([1, 1, 1.15])
         with col_original:
-            st.subheader("Image brute")
+            st.markdown(section_title("Image brute", "image"), unsafe_allow_html=True)
             st.image(original, use_container_width=True)
         with col_annotated:
-            st.subheader("Image annotée")
+            st.markdown(section_title("Image annotée", "eye"), unsafe_allow_html=True)
             st.image(annotated, use_container_width=True)
     else:
         col_annotated, right = st.columns([2, 1.15])
         with col_annotated:
-            st.subheader("Image annotée")
+            st.markdown(section_title("Image annotée", "eye"), unsafe_allow_html=True)
             st.image(annotated, use_container_width=True)
 
     with right:
-        st.markdown('<div class="card"><div class="card-title">Légende</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="card"><div class="card-title">{icon("layers", 16)} Légende</div>', unsafe_allow_html=True)
         st.markdown(
-            legend_row(COLORS["gt"], "Vert", "piéton annoté (vérité-terrain)", len(gt_boxes))
-            + legend_row(
-                COLORS["fine"], "Rouge", "détection du modèle fine-tuné", len(fine_scores)
+            legend_row(
+                COLORS["gt"], "Vert", "piéton annoté (vérité-terrain)", len(gt_boxes), "check"
             )
             + legend_row(
-                COLORS["base"], "Bleu", "détection du baseline COCO", len(base_scores)
+                COLORS["fine"], "Rouge", "détection du modèle fine-tuné", len(fine_scores), "target"
+            )
+            + legend_row(
+                COLORS["base"], "Bleu", "détection du baseline COCO", len(base_scores), "layers"
             ),
             unsafe_allow_html=True,
         )
@@ -232,18 +312,20 @@ def render_explorer(
             unsafe_allow_html=True,
         )
 
-        st.markdown('<div class="card"><div class="card-title">Détails des boîtes</div>', unsafe_allow_html=True)
-        with st.expander("🟥 Modèle fine-tuné", expanded=False):
+        st.markdown(f'<div class="card"><div class="card-title">{icon("target", 16)} Détails des boîtes</div>', unsafe_allow_html=True)
+        with st.expander("Modèle fine-tuné", expanded=False):
+            st.markdown(section_title("Modèle fine-tuné", "target"), unsafe_allow_html=True)
             table = detections_table(fine_record, threshold)
             st.dataframe(table, hide_index=True, use_container_width=True) if not table.empty else st.caption("Aucune détection au-dessus du seuil.")
-        with st.expander("🟦 Baseline COCO", expanded=False):
+        with st.expander("Baseline COCO", expanded=False):
+            st.markdown(section_title("Baseline COCO", "layers"), unsafe_allow_html=True)
             table = detections_table(base_record, threshold)
             st.dataframe(table, hide_index=True, use_container_width=True) if not table.empty else st.caption("Aucune détection au-dessus du seuil.")
         st.markdown("</div>", unsafe_allow_html=True)
 
         st.markdown(
-            '<div class="tip">💡 Le score est la confiance du détecteur. '
-            "Montez le seuil pour n’afficher que les détections les plus sûres.</div>",
+            f'<div class="tip">{icon("sparkles", 17)}<span>Le score est la confiance du détecteur. '
+            "Montez le seuil pour n’afficher que les détections les plus sûres.</span></div>",
             unsafe_allow_html=True,
         )
 
@@ -260,6 +342,7 @@ def render_compare(metrics: dict) -> None:
                 f"{fine['ap50']:.4f}",
                 f"baseline : {baseline['ap50']:.4f}  |  gain : {metrics['delta_ap50']:+.4f}",
                 COLORS["fine"],
+                "target",
             ),
             unsafe_allow_html=True,
         )
@@ -270,6 +353,7 @@ def render_compare(metrics: dict) -> None:
                 f"{fine['precision']:.4f}",
                 f"baseline : {baseline['precision']:.4f}",
                 "#7c3aed",
+                "check",
             ),
             unsafe_allow_html=True,
         )
@@ -280,6 +364,7 @@ def render_compare(metrics: dict) -> None:
                 f"{fine['recall']:.4f}",
                 f"baseline : {baseline['recall']:.4f}",
                 COLORS["gt"],
+                "eye",
             ),
             unsafe_allow_html=True,
         )
@@ -306,15 +391,15 @@ def render_compare(metrics: dict) -> None:
             },
         ]
     )
-    st.subheader("Tableau comparatif")
+    st.markdown(section_title("Tableau comparatif", "layers"), unsafe_allow_html=True)
     st.dataframe(table, hide_index=True, use_container_width=True)
 
     chart_data = table.set_index("Modèle")[["AP@0.50", "Precision", "Recall"]].T
-    st.subheader("Vue d’ensemble")
+    st.markdown(section_title("Vue d’ensemble", "chart"), unsafe_allow_html=True)
     st.bar_chart(chart_data, height=280)
 
     if PR_CURVE_PATH.exists():
-        st.subheader("Courbe Precision–Recall")
+        st.markdown(section_title("Courbe Precision–Recall", "chart"), unsafe_allow_html=True)
         st.image(str(PR_CURVE_PATH), use_container_width=True)
         st.caption(
             "Une courbe qui reste haute à droite signifie que le détecteur trouve "
@@ -330,35 +415,35 @@ def render_errors(errors: dict) -> None:
     cols = st.columns(3)
     with cols[0]:
         st.markdown(
-            kpi_card("Faux positifs — baseline", str(base_fp), "boîtes sans piéton correspondant", COLORS["base"]),
+            kpi_card("Faux positifs — baseline", str(base_fp), "boîtes sans piéton correspondant", COLORS["base"], "alert"),
             unsafe_allow_html=True,
         )
     with cols[1]:
         st.markdown(
-            kpi_card("Faux positifs — final", str(fine_fp), "baisse grâce au fine-tuning", COLORS["fine"]),
+            kpi_card("Faux positifs — final", str(fine_fp), "baisse grâce au fine-tuning", COLORS["fine"], "alert"),
             unsafe_allow_html=True,
         )
     with cols[2]:
         st.markdown(
-            kpi_card("Détections manquées", str(missed), "piétons non trouvés", COLORS["gt"]),
+            kpi_card("Détections manquées", str(missed), "piétons non trouvés", COLORS["gt"], "eye"),
             unsafe_allow_html=True,
         )
 
     st.markdown(
-        '<div class="tip">Un <b>faux positif</b> est une boîte dessinée alors qu’il '
+        f'<div class="tip">{icon("info", 17)}<span>Un <b>faux positif</b> est une boîte dessinée alors qu’il '
         "n’y a pas de piéton (ou une boîte en double). Une <b>détection manquée</b> "
-        "est un piéton annoté que le modèle n’a pas trouvé.</div>",
+        "est un piéton annoté que le modèle n’a pas trouvé.</span></div>",
         unsafe_allow_html=True,
     )
 
     if ERROR_GALLERY_PATH.exists():
-        st.subheader("Galerie d’exemples")
+        st.markdown(section_title("Galerie d’exemples", "image"), unsafe_allow_html=True)
         st.image(str(ERROR_GALLERY_PATH), use_container_width=True)
         st.caption("Rouge = faux positif · Magenta = détection manquée")
 
     fps = errors["fine_tuned"]["false_positives"]
     if fps:
-        st.subheader("Les faux positifs les plus confiants")
+        st.markdown(section_title("Les faux positifs les plus confiants", "alert"), unsafe_allow_html=True)
         rows = sorted(fps, key=lambda item: item["score"], reverse=True)[:8]
         st.dataframe(
             pd.DataFrame(
@@ -377,17 +462,23 @@ def render_errors(errors: dict) -> None:
 
 
 def render_help() -> None:
-    st.subheader("Que representent les couleurs ?")
+    st.markdown(section_title("Que representent les couleurs ?", "layers"), unsafe_allow_html=True)
     st.markdown(
         '<div class="card">'
-        + legend_row(COLORS["gt"], "Vert", "vérité-terrain : les piétons réellement présents")
-        + legend_row(COLORS["fine"], "Rouge", "prédictions du modèle entraîné sur Penn-Fudan")
-        + legend_row(COLORS["base"], "Bleu", "prédictions du modèle COCO d’origine")
+        + legend_row(
+            COLORS["gt"], "Vert", "vérité-terrain : les piétons réellement présents", name="check"
+        )
+        + legend_row(
+            COLORS["fine"], "Rouge", "prédictions du modèle entraîné sur Penn-Fudan", name="target"
+        )
+        + legend_row(
+            COLORS["base"], "Bleu", "prédictions du modèle COCO d’origine", name="layers"
+        )
         + "</div>",
         unsafe_allow_html=True,
     )
 
-    st.subheader("Les métriques en une phrase")
+    st.markdown(section_title("Les métriques en une phrase", "info"), unsafe_allow_html=True)
     st.markdown(
         """
         - **IoU** : quotient *intersection / union* entre deux boîtes. On considère qu’une détection est correcte à partir de **0,50**.
@@ -397,7 +488,7 @@ def render_help() -> None:
         """
     )
 
-    st.subheader("Comment utiliser l’interface")
+    st.markdown(section_title("Comment utiliser l’interface", "sliders"), unsafe_allow_html=True)
     st.markdown(
         """
         1. Choisissez une **image de test** dans la barre latérale.
@@ -408,8 +499,8 @@ def render_help() -> None:
     )
 
     st.markdown(
-        '<div class="tip">Le projet suit le protocole : données figées (seed 42) → '
-        "entraînement → prédictions brutes → évaluation sur le même test set.</div>",
+        f'<div class="tip">{icon("sparkles", 17)}<span>Le projet suit le protocole : données figées (seed 42) → '
+        "entraînement → prédictions brutes → évaluation sur le même test set.</span></div>",
         unsafe_allow_html=True,
     )
 
@@ -417,16 +508,17 @@ def render_help() -> None:
 def main() -> None:
     st.set_page_config(
         page_title="Pedestrian Detector — Penn-Fudan",
-        page_icon="🚶",
+        page_icon=":material/directions_walk:",
         layout="wide",
         initial_sidebar_state="expanded",
     )
     st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(f"<style>{tab_icons_css()}</style>", unsafe_allow_html=True)
 
     st.markdown(
-        """
+        f"""
         <div class="hero">
-          <h1>🚶 Détection de piétons — Penn-Fudan</h1>
+          <h1>{icon('walk', 30)} Détection de piétons — Penn-Fudan</h1>
           <p>Un détecteur fine-tuné face au modèle COCO d’origine : explorez les images, comparez les scores et comprenez les erreurs.</p>
         </div>
         """,
@@ -449,23 +541,37 @@ def main() -> None:
     metrics = load_json(METRICS_PATH) if METRICS_PATH.exists() else None
     errors = load_json(ERRORS_PATH) if ERRORS_PATH.exists() else None
 
-    st.sidebar.markdown("## 🎛️ Réglages")
+    st.sidebar.markdown(section_title("Réglages", "sliders"), unsafe_allow_html=True)
+
+    st.sidebar.markdown(sidebar_label("Image de test", "image"), unsafe_allow_html=True)
     name = st.sidebar.selectbox(
-        "🖼️ Image de test",
+        "Image de test",
         test_names,
+        label_visibility="collapsed",
         help="Parcourez les 25 images du split test.",
     )
+
+    st.sidebar.markdown(sidebar_label("Seuil de confiance", "sliders"), unsafe_allow_html=True)
     threshold = st.sidebar.slider(
-        "🎚️ Seuil de confiance",
+        "Seuil de confiance",
         0.0, 1.0, 0.5, 0.05,
+        label_visibility="collapsed",
         help="Plus le seuil est élevé, moins il y a de boîtes affichées.",
     )
-    st.sidebar.markdown("### 🎨 Couleurs affichées")
-    show_gt = st.sidebar.checkbox("🟩 Vérité-terrain", value=True)
-    show_fine = st.sidebar.checkbox("🟥 Modèle fine-tuné", value=True)
-    show_base = st.sidebar.checkbox("🟦 Baseline COCO", value=True)
-    st.sidebar.markdown("### 👀 Affichage")
-    show_original = st.sidebar.checkbox("Image originale à côté", value=False)
+
+    st.sidebar.markdown(section_title("Couleurs affichées", "layers"), unsafe_allow_html=True)
+    st.sidebar.markdown(sidebar_label("Vérité-terrain", "check"), unsafe_allow_html=True)
+    show_gt = st.sidebar.checkbox("Vérité-terrain", value=True, label_visibility="collapsed")
+    st.sidebar.markdown(sidebar_label("Modèle fine-tuné", "target"), unsafe_allow_html=True)
+    show_fine = st.sidebar.checkbox("Modèle fine-tuné", value=True, label_visibility="collapsed")
+    st.sidebar.markdown(sidebar_label("Baseline COCO", "layers"), unsafe_allow_html=True)
+    show_base = st.sidebar.checkbox("Baseline COCO", value=True, label_visibility="collapsed")
+
+    st.sidebar.markdown(section_title("Affichage", "eye"), unsafe_allow_html=True)
+    st.sidebar.markdown(sidebar_label("Image originale à côté", "image"), unsafe_allow_html=True)
+    show_original = st.sidebar.checkbox(
+        "Image originale à côté", value=False, label_visibility="collapsed"
+    )
     st.sidebar.markdown("---")
     st.sidebar.caption(
         "Astuce : commencez par le seuil 0,50, puis augmentez-le pour ne garder "
@@ -473,7 +579,7 @@ def main() -> None:
     )
 
     tab_explore, tab_compare, tab_errors, tab_help = st.tabs(
-        ["🔍 Explorer", "📊 Comparer", "⚠️ Erreurs", "ℹ️ Comprendre"]
+        ["Explorer", "Comparer", "Erreurs", "Comprendre"]
     )
 
     with tab_explore:
