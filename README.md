@@ -53,6 +53,8 @@ Résultats sur le split test (25 images, 63 piétons, IoU = 0.50) :
 | Faster R-CNN COCO (baseline) | 0.9974 | 0.2603 | 1.0000 |
 | Faster R-CNN fine-tuné | **0.9990** | **0.4632** | 1.0000 |
 
+L’interface `app.py` est guidée en quatre onglets : **Explorer** (image annotée + légende + détails des boîtes), **Comparer** (cartes de métriques, tableau, graphique et courbe PR), **Erreurs** (faux positifs, galerie) et **Comprendre** (signification des couleurs et des métriques).
+
 Les artéfacts sont dans `outputs/` : `metrics.json`, `pr_curve.png`, `error_analysis.json`, `error_gallery.png` et `baseline_predictions_test.json`.
 
 ## Suivi des tâches
