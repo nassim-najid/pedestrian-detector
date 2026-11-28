@@ -15,6 +15,13 @@ checkpoints/*
 !checkpoints/.gitkeep
 outputs/*
 !outputs/.gitkeep
+!outputs/predictions_val.json
+!outputs/predictions_test.json
+!outputs/baseline_predictions_test.json
+!outputs/metrics.json
+!outputs/error_analysis.json
+!outputs/pr_curve.png
+!outputs/error_gallery.png
 
 # Fichiers temporaires locaux
 gh_login.txt

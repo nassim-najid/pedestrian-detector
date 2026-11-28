@@ -1,0 +1,480 @@
+{
+  "split": "test",
+  "iou_threshold": 0.5,
+  "score_threshold": 0.0,
+  "num_images": 25,
+  "num_ground_truth": 63,
+  "baseline": {
+    "tp": 63,
+    "fp": 179,
+    "fn": 0,
+    "precision": 0.2603305785123967,
+    "recall": 1.0,
+    "ap50": 0.9974025974025974
+  },
+  "fine_tuned": {
+    "tp": 63,
+    "fp": 73,
+    "fn": 0,
+    "precision": 0.4632352941176471,
+    "recall": 1.0,
+    "ap50": 0.9989610389610389
+  },
+  "delta_ap50": 0.0015584415584415368,
+  "per_image": {
+    "baseline": [
+      {
+        "image": "FudanPed00004.png",
+        "num_gt": 2,
+        "num_detections": 9,
+        "tp": 2,
+        "fp": 7,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00010.png",
+        "num_gt": 1,
+        "num_detections": 4,
+        "tp": 1,
+        "fp": 3,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00019.png",
+        "num_gt": 2,
+        "num_detections": 4,
+        "tp": 2,
+        "fp": 2,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00022.png",
+        "num_gt": 2,
+        "num_detections": 4,
+        "tp": 2,
+        "fp": 2,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00032.png",
+        "num_gt": 1,
+        "num_detections": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00042.png",
+        "num_gt": 2,
+        "num_detections": 24,
+        "tp": 2,
+        "fp": 22,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00050.png",
+        "num_gt": 2,
+        "num_detections": 2,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00052.png",
+        "num_gt": 1,
+        "num_detections": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00057.png",
+        "num_gt": 5,
+        "num_detections": 21,
+        "tp": 5,
+        "fp": 16,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00059.png",
+        "num_gt": 3,
+        "num_detections": 4,
+        "tp": 3,
+        "fp": 1,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00060.png",
+        "num_gt": 3,
+        "num_detections": 18,
+        "tp": 3,
+        "fp": 15,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00062.png",
+        "num_gt": 2,
+        "num_detections": 3,
+        "tp": 2,
+        "fp": 1,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00004.png",
+        "num_gt": 5,
+        "num_detections": 9,
+        "tp": 5,
+        "fp": 4,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00010.png",
+        "num_gt": 6,
+        "num_detections": 26,
+        "tp": 6,
+        "fp": 20,
+        "fn": 0,
+        "ap50": 0.9350649350649352
+      },
+      {
+        "image": "PennPed00021.png",
+        "num_gt": 3,
+        "num_detections": 7,
+        "tp": 3,
+        "fp": 4,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00034.png",
+        "num_gt": 4,
+        "num_detections": 12,
+        "tp": 4,
+        "fp": 8,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00039.png",
+        "num_gt": 1,
+        "num_detections": 8,
+        "tp": 1,
+        "fp": 7,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00044.png",
+        "num_gt": 4,
+        "num_detections": 17,
+        "tp": 4,
+        "fp": 13,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00056.png",
+        "num_gt": 3,
+        "num_detections": 37,
+        "tp": 3,
+        "fp": 34,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00067.png",
+        "num_gt": 1,
+        "num_detections": 5,
+        "tp": 1,
+        "fp": 4,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00068.png",
+        "num_gt": 4,
+        "num_detections": 12,
+        "tp": 4,
+        "fp": 8,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00079.png",
+        "num_gt": 1,
+        "num_detections": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00088.png",
+        "num_gt": 1,
+        "num_detections": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00090.png",
+        "num_gt": 3,
+        "num_detections": 11,
+        "tp": 3,
+        "fp": 8,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00094.png",
+        "num_gt": 1,
+        "num_detections": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "ap50": 1.0
+      }
+    ],
+    "fine_tuned": [
+      {
+        "image": "FudanPed00004.png",
+        "num_gt": 2,
+        "num_detections": 3,
+        "tp": 2,
+        "fp": 1,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00010.png",
+        "num_gt": 1,
+        "num_detections": 4,
+        "tp": 1,
+        "fp": 3,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00019.png",
+        "num_gt": 2,
+        "num_detections": 2,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00022.png",
+        "num_gt": 2,
+        "num_detections": 5,
+        "tp": 2,
+        "fp": 3,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00032.png",
+        "num_gt": 1,
+        "num_detections": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00042.png",
+        "num_gt": 2,
+        "num_detections": 10,
+        "tp": 2,
+        "fp": 8,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00050.png",
+        "num_gt": 2,
+        "num_detections": 2,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00052.png",
+        "num_gt": 1,
+        "num_detections": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00057.png",
+        "num_gt": 5,
+        "num_detections": 11,
+        "tp": 5,
+        "fp": 6,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00059.png",
+        "num_gt": 3,
+        "num_detections": 3,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00060.png",
+        "num_gt": 3,
+        "num_detections": 8,
+        "tp": 3,
+        "fp": 5,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "FudanPed00062.png",
+        "num_gt": 2,
+        "num_detections": 3,
+        "tp": 2,
+        "fp": 1,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00004.png",
+        "num_gt": 5,
+        "num_detections": 7,
+        "tp": 5,
+        "fp": 2,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00010.png",
+        "num_gt": 6,
+        "num_detections": 14,
+        "tp": 6,
+        "fp": 8,
+        "fn": 0,
+        "ap50": 0.9740259740259741
+      },
+      {
+        "image": "PennPed00021.png",
+        "num_gt": 3,
+        "num_detections": 4,
+        "tp": 3,
+        "fp": 1,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00034.png",
+        "num_gt": 4,
+        "num_detections": 6,
+        "tp": 4,
+        "fp": 2,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00039.png",
+        "num_gt": 1,
+        "num_detections": 4,
+        "tp": 1,
+        "fp": 3,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00044.png",
+        "num_gt": 4,
+        "num_detections": 9,
+        "tp": 4,
+        "fp": 5,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00056.png",
+        "num_gt": 3,
+        "num_detections": 12,
+        "tp": 3,
+        "fp": 9,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00067.png",
+        "num_gt": 1,
+        "num_detections": 7,
+        "tp": 1,
+        "fp": 6,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00068.png",
+        "num_gt": 4,
+        "num_detections": 6,
+        "tp": 4,
+        "fp": 2,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00079.png",
+        "num_gt": 1,
+        "num_detections": 2,
+        "tp": 1,
+        "fp": 1,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00088.png",
+        "num_gt": 1,
+        "num_detections": 3,
+        "tp": 1,
+        "fp": 2,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00090.png",
+        "num_gt": 3,
+        "num_detections": 6,
+        "tp": 3,
+        "fp": 3,
+        "fn": 0,
+        "ap50": 1.0
+      },
+      {
+        "image": "PennPed00094.png",
+        "num_gt": 1,
+        "num_detections": 3,
+        "tp": 1,
+        "fp": 2,
+        "fn": 0,
+        "ap50": 1.0
+      }
+    ]
+  }
+}

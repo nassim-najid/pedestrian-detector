@@ -25,6 +25,18 @@ from src.annotations import DATA_DIR, image_names, mask_boxes  # noqa: E402
 PERSON_LABEL = 1
 
 
+def resize_scale(width: int, height: int, min_size: int = 800, max_size: int = 1333) -> float:
+    """Facteur appliqué par ``Resize`` pour passer à l'image redimensionnée.
+
+    Utile à la tâche C pour ramener les boîtes prédites (exprimées dans le
+    repère 800/1333) au repère de l'image originale lors de l'affichage.
+    """
+    scale = min_size / min(height, width)
+    if max(height, width) * scale > max_size:
+        scale = max_size / max(height, width)
+    return scale
+
+
 class Resize:
     """Redimensionne en gardant le plus petit côté à ``min_size`` et le plus grand <= ``max_size``.
 
@@ -39,9 +51,7 @@ class Resize:
 
     def __call__(self, image: Image.Image, target: dict | None = None):
         width, height = image.size
-        scale = self.min_size / min(height, width)
-        if max(height, width) * scale > self.max_size:
-            scale = self.max_size / max(height, width)
+        scale = resize_scale(width, height, self.min_size, self.max_size)
         new_size = (round(height * scale), round(width * scale))
         image = F.resize(image, new_size, interpolation=InterpolationMode.BILINEAR)
 
