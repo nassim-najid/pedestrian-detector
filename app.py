@@ -39,18 +39,27 @@ COLORS = {
 
 CSS = """
 <style>
+  /* Thème clair forcé : Streamlit peut détecter le mode sombre du système et
+     laisser un texte clair invisible sur notre fond clair. */
+  .stApp,
+  [data-testid="stAppViewContainer"],
+  [data-testid="stAppViewContainer"] *,
+  section[data-testid="stSidebar"],
+  section[data-testid="stSidebar"] * {
+    color: #0f172a !important;
+  }
   .stApp {
     background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
   }
+  .hero, .hero * { color: #ffffff !important; }
   .hero {
     padding: 22px 28px;
     border-radius: 20px;
     background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #38bdf8 100%);
-    color: white;
     box-shadow: 0 12px 28px rgba(37, 99, 235, 0.22);
     margin-bottom: 18px;
   }
-  .hero h1 { color: white !important; margin: 0 0 6px 0; font-size: 2rem !important; }
+  .hero h1 { margin: 0 0 6px 0; font-size: 2rem !important; }
   .hero p { margin: 0; opacity: 0.92; }
   .card {
     background: white;
@@ -60,24 +69,24 @@ CSS = """
     box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
     margin-bottom: 12px;
   }
-  .card-title { font-weight: 700; color: #0f172a; margin-bottom: 10px; }
+  .card-title { font-weight: 700; color: #0f172a !important; margin-bottom: 10px; }
   .legend-row {
     display: flex; align-items: center; gap: 10px;
     padding: 7px 0; border-bottom: 1px dashed #e2e8f0;
   }
   .legend-row:last-child { border-bottom: none; }
   .swatch { width: 16px; height: 16px; border-radius: 5px; flex: none; }
-  .badge {
-    display: inline-block; color: white; font-weight: 700; font-size: 0.8rem;
+  .badge, .badge * {
+    display: inline-block; color: #ffffff !important; font-weight: 700; font-size: 0.8rem;
     padding: 2px 9px; border-radius: 999px; margin-left: auto;
   }
-  .muted { color: #64748b; font-size: 0.88rem; }
-  .metric-label { color: #64748b; font-size: 0.85rem; font-weight: 600; }
-  .metric-value { font-size: 2rem; font-weight: 800; line-height: 1.1; }
-  .metric-hint { color: #64748b; font-size: 0.8rem; margin-top: 6px; }
+  .muted { color: #475569 !important; font-size: 0.88rem; }
+  .metric-label { color: #64748b !important; font-size: 0.85rem; font-weight: 600; }
+  .metric-value { color: var(--accent) !important; font-size: 2rem; font-weight: 800; line-height: 1.1; }
+  .metric-hint { color: #64748b !important; font-size: 0.8rem; margin-top: 6px; }
   .tip {
     background: #eff6ff; border-left: 4px solid #3b82f6;
-    border-radius: 10px; padding: 10px 14px; color: #1e3a8a; font-size: 0.9rem;
+    border-radius: 10px; padding: 10px 14px; color: #1e3a8a !important; font-size: 0.9rem;
   }
   section[data-testid="stSidebar"] { background: #ffffff; }
 </style>
@@ -110,11 +119,9 @@ def legend_row(color: str, title: str, description: str, count: int | None = Non
 
 def kpi_card(label: str, value: str, hint: str, color: str) -> str:
     return (
-        '<div class="card" style="border-top:4px solid '
-        f'{color}'
-        '">'
+        f'<div class="card" style="--accent:{color};border-top:4px solid {color}">'
         f'<div class="metric-label">{html.escape(label)}</div>'
-        f'<div class="metric-value" style="color:{color}">{html.escape(value)}</div>'
+        f'<div class="metric-value">{html.escape(value)}</div>'
         f'<div class="metric-hint">{html.escape(hint)}</div>'
         "</div>"
     )
