@@ -78,7 +78,7 @@ Les trois tâches du découpage convenu sont livrées. Le rapport PDF et la sout
 - **Precision globale modérée** (0,4632) car toutes les boîtes de faible score sont comptées ; en pratique, un seuil de 0,50–0,70 donne un résultat visuel beaucoup plus propre.
 - **Pas de mesure mAP COCO multi-seuils** : uniquement AP@IoU=0,50, conformément au sujet.
 - **Rapport PDF et soutenance non réalisés** : 35 pts de la rubrique restent à couvrir si demandé.
-- Environnement local installé via **uv + PyTorch CPU** ; sur une machine sans cet environnement, une installation est nécessaire (`pip install -r requirements.txt`).
+- Environnement local installé via **uv + PyTorch CPU** ; sur une machine sans cet environnement, les dépendances doivent être installées à partir du fichier `requirements.txt`.
 
 ---
 
@@ -94,21 +94,9 @@ Les trois tâches du découpage convenu sont livrées. Le rapport PDF et la sout
 
 ## 7. Reproduction rapide
 
-```bash
-# Données
-python scripts/download_data.py
+Le projet se déroule en quatre étapes simples : téléchargement des données, entraînement du modèle, évaluation comparative, puis ouverture de la démonstration interactive. Les scripts correspondants se trouvent dans le dossier `scripts/`, et la démonstration s’ouvre avec Streamlit.
 
-# Entraînement + prédictions brutes (tâche B)
-python scripts/train.py
-
-# Évaluation, baseline, figures (tâche C)
-python scripts/evaluate.py
-
-# Démo
-python -m streamlit run app.py
-```
-
-Résultats générés dans `outputs/` : `predictions_val.json`, `predictions_test.json`, `baseline_predictions_test.json`, `metrics.json`, `pr_curve.png`, `error_analysis.json`, `error_gallery.png`.
+Tous les résultats sont enregistrés dans le dossier `outputs/` : prédictions, métriques, courbe précision–rappel et galerie d’erreurs.
 
 ---
 
