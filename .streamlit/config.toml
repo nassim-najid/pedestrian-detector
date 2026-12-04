@@ -8,3 +8,8 @@ font = "sans serif"
 
 [browser]
 gatherUsageStats = false
+
+# Interface épurée pour la présentation : pas de bouton Deploy ni de menu développeur.
+[client]
+toolbarMode = "minimal"
+showSidebarNavigation = false

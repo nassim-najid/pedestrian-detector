@@ -1,12 +1,12 @@
-# Bilan du projet — Pedestrian Detection (Penn-Fudan)
+# Bilan du projet — Détection de piétons (Penn-Fudan)
 
-**Date** : 28 novembre 2026  
-**Dépôt** : `nassim-najid/pedestrian-detector` — branche `main`, propre et synchronisée  
-**Objectif** : fine-tuner un détecteur Faster R-CNN pré-entraîné sur COCO pour la classe `person` sur Penn-Fudan, évaluer la performance face à un baseline et fournir une démonstration interactive.
+**Date** : 28 novembre 2026
+**Dépôt** : `nassim-najid/pedestrian-detector` — branche `main`, propre et synchronisée
+**Objectif** : apprendre à un détecteur d'images à reconnaître les piétons sur le jeu de données Penn-Fudan, mesurer ses performances face au modèle de départ et fournir une démonstration interactive.
 
 ---
 
-## 1. État d’avancement
+## 1. État d'avancement
 
 | Partie | Statut | Issues GitHub |
 |---|---|---|
@@ -22,84 +22,84 @@ Les trois tâches du découpage convenu sont livrées. Le rapport PDF et la sout
 
 ### Partie A — Données
 - Téléchargement et extraction de **Penn-Fudan Ped** : 170 images, 423 piétons.
-- Lecture des masques PNG pour dériver les boîtes (format PASCAL VOD / `[x1, y1, x2, y2]`), avec vérification croisée des fichiers `.txt` (écart max 6 px).
-- Split stratifié figé, seed 42 : **train 119 / val 26 / test 25**, enregistré dans `data/splits.json`.
-- Figure de contrôle des vérités-terrain générée (non versionnée).
+- Les boîtes entourant chaque piéton sont déduites automatiquement des masques fournis avec les images, avec une vérification croisée des fichiers de référence (écart maximum 6 pixels).
+- Découpage figé du jeu de données : **119 images pour l'entraînement / 26 pour la validation / 25 pour le test**, enregistré dans `data/splits.json`.
+- Figure de contrôle des piétons annotés générée (non versionnée).
 
 ### Partie B — Modèle et entraînement
-- Copie locale des fichiers `references/detection/` du tutoriel TorchVision (`engine.py`, `utils.py`, `transforms.py`, `_utils.py`).
-- `PennFudanDataset` PyTorch : images, boîtes, labels `person`, transforms resize 800/1333 + flip à l’entraînement.
-- `fasterrcnn_resnet50_fpn` pré-entraîné COCO, tête remplacée (`num_classes = 2`), BatchNorm gelées.
-- Entraînement à seeds fixées, meilleur checkpoint sauvegardé : **meilleur AP@0.50 val = 1.0000 (epoch 0)**.
-- Prédictions brutes val/test générées : `outputs/predictions_val.json`, `outputs/predictions_test.json`.
+- Reprise d'un détecteur de piétons déjà entraîné, adapté ensuite à notre jeu de données.
+- Préparation des images en Python : redimensionnement et retournements pour l'entraînement.
+- Le modèle de départ (Faster R-CNN pré-entraîné sur COCO) a été spécialisé sur la classe « piéton », avec une partie des couches gelées pour stabiliser l'apprentissage.
+- Entraînement reproductible, meilleur modèle conservé : **meilleur score de validation = 1,0000 (dès la première passe)**.
+- Résultats bruts enregistrés : `outputs/predictions_val.json`, `outputs/predictions_test.json`.
 
 ### Partie C — Évaluation et interface
-- `src/metrics.py` : IoU, precision, recall, **AP@0.50** (interpolation 11 points, identique à `engine.py`).
-- Baseline COCO brut évalué sur le même test set : `outputs/baseline_predictions_test.json`.
-- Comparaison chiffrée et courbe Precision–Recall : `outputs/metrics.json`, `outputs/pr_curve.png`.
-- Analyse qualitative : `outputs/error_analysis.json`, `outputs/error_gallery.png`.
-- Démo Streamlit `app.py` : 4 onglets guidés, légende claire, métriques, zoom 1×–4× avec déplacement, icônes vectorielles, thème clair.
+- Outils de mesure réécrits localement : score global, précision et rappel.
+- Le modèle de départ (COCO) a été évalué sur exactement les mêmes images de test : `outputs/baseline_predictions_test.json`.
+- Comparaison chiffrée et courbe précision–rappel : `outputs/metrics.json`, `outputs/pr_curve.png`.
+- Analyse des erreurs : `outputs/error_analysis.json`, `outputs/error_gallery.png`.
+- Démo Streamlit `app.py` : 4 onglets guidés, légende claire, métriques, icônes vectorielles, thème clair.
 
 ---
 
-## 3. Résultats chiffrés (split test)
+## 3. Résultats chiffrés (images de test)
 
-**25 images, 63 piétons annotés, IoU = 0,50.**
+**25 images, 63 piétons annotés.**
 
-| Modèle | AP@0.50 | Precision | Recall | TP | FP | FN |
+| Modèle | Score global | Précision | Rappel | Piétons trouvés | Faux positifs | Piétons manqués |
 |---|---:|---:|---:|---:|---:|---:|
-| Faster R-CNN COCO (baseline) | 0,9974 | 0,2603 | 1,0000 | 63 | 179 | 0 |
-| Faster R-CNN fine-tuné | **0,9990** | **0,4632** | 1,0000 | 63 | **73** | 0 |
+| Modèle de départ (COCO) | 0,9974 | 0,2603 | 1,0000 | 63 | 179 | 0 |
+| Modèle entraîné | **0,9990** | **0,4632** | 1,0000 | 63 | **73** | 0 |
 
-- Gain AP@0.50 : **+0,0016**.
+- Progrès du score global : **+0,0016**.
 - Faux positifs : **179 → 73**, soit **106 de moins (−59 %)**.
 - Aucun piéton manqué dans les deux cas.
-- Les métriques sont calculées sur toutes les prédictions ; l’AP@0,50 résume la courbe Precision–Recall sur tous les seuils. Le curseur de l’interface sert à explorer un point de fonctionnement.
+- Les chiffres sont calculés sur toutes les prédictions ; le score global résume la qualité du modèle sur l'ensemble des seuils. Le curseur de l'interface permet d'explorer un réglage précis.
 
-**Lecture** : le baseline COCO est déjà très performant sur ce petit jeu de données (recall parfait). Le fine-tuning n’apporte quasiment rien en AP, mais améliore nettement la **qualité des boîtes** : moins de détections erronées, precision presque doublée.
+**Lecture** : le modèle de départ est déjà très performant sur ce petit jeu de données (il trouve tous les piétons). L'entraînement n'améliore presque pas le score global, mais il améliore nettement la **qualité des boîtes** : beaucoup moins de détections erronées, précision presque doublée.
 
 ---
 
 ## 4. Points forts
 
-- Protocole reproductible : seed 42, split figé, aucun données modifiées entre les tâches.
-- Code structuré et modulaire (`src/`, `scripts/`, `references/`), chaque tâche correspond à des artefacts identifiables.
-- Évaluation indépendante du tutoriel : métriques réimplémentées localement, sans dépendance à `pycocotools`.
-- Analyse des erreurs concrète, pas seulement des chiffres globaux.
-- Interface soignée, lisible et intuitive : navigation par onglets, explications intégrées, zoom/pan, icônes professionnelles.
-- Historique Git propre : 3 issues fermées, commit final `54b23eb`, dépôt synchronisé.
+- Protocole reproductible : découpage figé, aucune donnée modifiée entre les étapes.
+- Projet structuré et modulaire (`src/`, `scripts/`, `references/`), chaque étape correspond à des fichiers identifiables.
+- Évaluation indépendante : les mesures ont été réécrites localement, sans dépendre d'un outil externe.
+- Analyse des erreurs concrète, au-delà des chiffres globaux.
+- Interface soignée, lisible et intuitive : navigation par onglets, explications intégrées, icônes professionnelles.
+- Historique Git propre : 3 issues fermées, dépôt synchronisé.
 
 ---
 
-## 5. Limites et points d’attention
+## 5. Limites et points d'attention
 
-- **Jeu de données très petit** (170 images) : le risque de sur-apprentissage est réel ; le meilleur checkpoint est celui de l’epoch 0, ce qui confirme que les epochs suivantes n’ont pas amélioré la validation.
-- **Baseline déjà excellent** : AP@0,50 de 0,9974 rend le gain d’AP marginal ; la démonstration de l’intérêt du fine-tuning passe surtout par la réduction des faux positifs.
-- **Precision globale modérée** (0,4632) car toutes les boîtes de faible score sont comptées ; en pratique, un seuil de 0,50–0,70 donne un résultat visuel beaucoup plus propre.
-- **Pas de mesure mAP COCO multi-seuils** : uniquement AP@IoU=0,50, conformément au sujet.
-- **Rapport PDF et soutenance non réalisés** : 35 pts de la rubrique restent à couvrir si demandé.
-- Environnement local installé via **uv + PyTorch CPU** ; sur une machine sans cet environnement, les dépendances doivent être installées à partir du fichier `requirements.txt`.
+- **Jeu de données très petit** (170 images) : le risque de sur-apprentissage est réel ; le meilleur modèle est celui de la première passe, ce qui confirme que les passes suivantes n'ont pas amélioré la validation.
+- **Modèle de départ déjà excellent** : un score global de 0,9974 rend le gain marginal ; l'intérêt de l'entraînement se voit surtout sur la réduction des faux positifs.
+- **Précision globale modérée** (0,4632) car toutes les boîtes de faible confiance sont comptées ; en pratique, un seuil de 0,50–0,70 donne un résultat visuel beaucoup plus propre.
+- **Une seule mesure globale** : le score utilisé est celui demandé par le sujet, sans variantes supplémentaires.
+- **Rapport PDF et soutenance non réalisés** : 35 points de la rubrique restent à couvrir si demandé.
+- Environnement local installé via **uv + PyTorch CPU** ; sur une autre machine, les dépendances doivent être installées à partir du fichier `requirements.txt`.
 
 ---
 
 ## 6. Recommandations / prochaines étapes
 
-1. **Rédiger le rapport PDF (≤ 15 pages)** et les slides de soutenance (8–10 min) en s’appuyant sur `BILAN.md`, `metrics.json` et `pr_curve.png`.
-2. **Tuner le seuil de décision** (0,5–0,7) et documenter le compromis precision/recall pour la démo orale.
-3. **Augmenter les données** (augmentations, plus d’images, transfert depuis d’autres datasets piétons) ou geler une plus grande partie du backbone pour stabiliser l’entraînement.
-4. **Ajouter une époque « early stopping » explicite** ou réduire le nombre d’epochs, puisque le meilleur modèle est à l’epoch 0.
-5. **Diversifier les exemples d’erreurs** : la galerie actuelle montre surtout des doublons et des boîtes recouvrant partiellement un piéton.
+1. **Rédiger le rapport PDF (≤ 15 pages)** et les slides de soutenance (8–10 min) en s'appuyant sur ce bilan, les métriques et la courbe précision–rappel.
+2. **Ajuster le seuil de décision** (0,5–0,7) et documenter le compromis précision/rappel pour la démo orale.
+3. **Augmenter les données** (plus d'images, transformations variées) ou figer davantage de couches pour stabiliser l'apprentissage.
+4. **Arrêter l'entraînement plus tôt** ou réduire le nombre de passes, puisque le meilleur modèle est obtenu dès la première.
+5. **Diversifier les exemples d'erreurs** : la galerie actuelle montre surtout des doublons et des boîtes recouvrant partiellement un piéton.
 
 ---
 
 ## 7. Reproduction rapide
 
-Le projet se déroule en quatre étapes simples : téléchargement des données, entraînement du modèle, évaluation comparative, puis ouverture de la démonstration interactive. Les scripts correspondants se trouvent dans le dossier `scripts/`, et la démonstration s’ouvre avec Streamlit.
+Le projet se déroule en quatre étapes simples : téléchargement des données, entraînement du modèle, évaluation comparative, puis ouverture de la démonstration interactive. Les scripts correspondants se trouvent dans le dossier `scripts/`, et la démonstration s'ouvre avec Streamlit.
 
-Tous les résultats sont enregistrés dans le dossier `outputs/` : prédictions, métriques, courbe précision–rappel et galerie d’erreurs.
+Tous les résultats sont enregistrés dans le dossier `outputs/` : prédictions, métriques, courbe précision–rappel et galerie d'erreurs.
 
 ---
 
 ## 8. Conclusion
 
-Le projet est **fonctionnel de bout en bout** : données reproductibles, modèle entraîné, évaluation comparative chiffrée, analyse des erreurs et démonstration interactive. Le fine-tuning améliore principalement la **précision des détections** (moins de faux positifs) plutôt que l’AP global, déjà saturé par un baseline COCO très solide sur Penn-Fudan. Il reste à produire le rapport et la soutenance pour valoriser ces résultats.
+Le projet est **fonctionnel de bout en bout** : données reproductibles, modèle entraîné, évaluation comparative chiffrée, analyse des erreurs et démonstration interactive. L'entraînement améliore principalement la **qualité des détections** (moins de faux positifs) plutôt que le score global, déjà saturé par un modèle de départ très solide sur Penn-Fudan. Il reste à produire le rapport et la soutenance pour valoriser ces résultats.
