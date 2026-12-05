@@ -1,4 +1,4 @@
-# Pedestrian Detection — Penn-Fudan (Projet 02)
+# Pedestrian Detection — Penn-Fudan
 
 Détection de piétons dans des images **Penn-Fudan** par fine-tuning d'un détecteur **Faster R-CNN pré-entraîné**.
 
