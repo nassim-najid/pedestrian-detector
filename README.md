@@ -1,6 +1,6 @@
 # Pedestrian Detection — Penn-Fudan (Projet 02)
 
-Détection de piétons dans des images **Penn-Fudan** par fine-tuning d'un détecteur **Faster R-CNN pré-entraîné** (projet de vision par ordinateur, UIC S9).
+Détection de piétons dans des images **Penn-Fudan** par fine-tuning d'un détecteur **Faster R-CNN pré-entraîné**.
 
 ## Objectif
 
@@ -63,7 +63,6 @@ Voir [TASKS.md](TASKS.md) pour le découpage A / B / C et l'état d'avancement.
 
 ## Crédits
 
-- Sujet et consignes : Amine BOUSSIK — Université Internationale de Casablanca (UIC).
 - Dataset : Penn-Fudan Pedestrian Detection Database (University of Pennsylvania).
 - Modèle pré-entraîné : poids COCO fournis par TorchVision.
 - Tutoriel de référence : *TorchVision Object Detection Fine-Tuning Tutorial*.
