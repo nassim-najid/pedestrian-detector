@@ -73,18 +73,16 @@
 - **Modèle de départ déjà excellent** : un score global de 0,9974 rend le gain marginal ; l'intérêt de l'entraînement se voit surtout sur la réduction des faux positifs.
 - **Précision globale modérée** (0,4632) car toutes les boîtes de faible confiance sont comptées ; en pratique, un seuil de 0,50–0,70 donne un résultat visuel beaucoup plus propre.
 - **Une seule mesure globale** : le score utilisé est celui demandé par le sujet, sans variantes supplémentaires.
-- **Rapport PDF et soutenance non réalisés** : 35 points de la rubrique restent à couvrir si demandé.
 - Environnement local installé via **uv + PyTorch CPU** ; sur une autre machine, les dépendances doivent être installées à partir du fichier `requirements.txt`.
 
 ---
 
-## 6. Recommandations / prochaines étapes
+## 6. Pistes d'amélioration
 
-1. **Rédiger le rapport PDF (≤ 15 pages)** et les slides de soutenance (8–10 min) en s'appuyant sur ce bilan, les métriques et la courbe précision–rappel.
-2. **Ajuster le seuil de décision** (0,5–0,7) et documenter le compromis précision/rappel pour la démo orale.
-3. **Augmenter les données** (plus d'images, transformations variées) ou figer davantage de couches pour stabiliser l'apprentissage.
-4. **Arrêter l'entraînement plus tôt** ou réduire le nombre de passes, puisque le meilleur modèle est obtenu dès la première.
-5. **Diversifier les exemples d'erreurs** : la galerie actuelle montre surtout des doublons et des boîtes recouvrant partiellement un piéton.
+1. **Ajuster le seuil de décision** (0,5–0,7) et documenter le compromis précision/rappel.
+2. **Augmenter les données** (plus d'images, transformations variées) ou figer davantage de couches pour stabiliser l'apprentissage.
+3. **Arrêter l'entraînement plus tôt** ou réduire le nombre de passes, puisque le meilleur modèle est obtenu dès la première.
+4. **Diversifier les exemples d'erreurs** : la galerie actuelle montre surtout des doublons et des boîtes recouvrant partiellement un piéton.
 
 ---
 
@@ -98,4 +96,4 @@ Tous les résultats sont enregistrés dans le dossier `outputs/` : prédictions,
 
 ## 8. Conclusion
 
-Le projet est **fonctionnel de bout en bout** : données reproductibles, modèle entraîné, évaluation comparative chiffrée, analyse des erreurs et démonstration interactive. L'entraînement améliore principalement la **qualité des détections** (moins de faux positifs) plutôt que le score global, déjà saturé par un modèle de départ très solide sur Penn-Fudan. Il reste à produire le rapport et la soutenance pour valoriser ces résultats.
+Le projet est **fonctionnel de bout en bout** : données reproductibles, modèle entraîné, évaluation comparative chiffrée, analyse des erreurs et démonstration interactive. L'entraînement améliore principalement la **qualité des détections** (moins de faux positifs) plutôt que le score global, déjà saturé par un modèle de départ très solide sur Penn-Fudan.

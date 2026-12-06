@@ -60,5 +60,3 @@ Les artéfacts sont dans `outputs/` : `metrics.json`, `pr_curve.png`, `error_ana
 - Dataset : Penn-Fudan Pedestrian Detection Database (University of Pennsylvania).
 - Modèle pré-entraîné : poids COCO fournis par TorchVision.
 - Tutoriel de référence : *TorchVision Object Detection Fine-Tuning Tutorial*.
-
-Tout code réutilisé sera explicitement crédité dans le rapport final.
