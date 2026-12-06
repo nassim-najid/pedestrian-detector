@@ -1,7 +1,7 @@
 """Métriques de détection : IoU, precision, recall et AP@IoU=0.50.
 
 L'AP est calculée image par image avec l'interpolation 11 points du PASCAL VOC,
-exactement comme ``references/detection/engine.py`` utilisé à la tâche B. Les
+de la même manière que ``references/detection/engine.py``. Les
 boîtes sont au format ``[xmin, ymin, xmax, ymax]`` et doivent être exprimées
 dans le même repère que les prédictions (ici : image redimensionnée 800/1333).
 """

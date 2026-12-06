@@ -6,7 +6,7 @@ signature mais calcule l'AP@IoU=0.50 localement : la version COCO du tutoriel
 nécessite ``pycocotools`` (installation délicate sous Windows) et son
 ``CocoEvaluator`` attend des clés ``image_id`` Python alors que les tenseurs
 peuvent être retournés par les données. L'évaluation ci-dessous travaille
-directement sur des tenseurs et reste utilisable par la tâche C.
+directement sur des tenseurs.
 """
 
 import math

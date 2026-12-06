@@ -6,34 +6,30 @@
 
 ---
 
-## 1. État d'avancement
+## 1. Contributeurs et rôles
 
-| Partie | Statut | Issues GitHub |
-|---|---|---|
-| **A — Données** | ✅ Terminée | #1 fermée |
-| **B — Modèle et entraînement** | ✅ Terminée | #2 fermée |
-| **C — Évaluation et interface Streamlit** | ✅ Terminée | #3 fermée |
-
-Les trois tâches du découpage convenu sont livrées. Le rapport PDF et la soutenance restent hors périmètre A/B/C.
+- **Nassim Najid** ([nassim-najid](https://github.com/nassim-najid)) : mise en place du dépôt, préparation du jeu de données Penn-Fudan (téléchargement, extraction, lecture des annotations/masques), vérification des boîtes et génération du split figé `train/val/test`.
+- **Anas Bahraoui** ([Anas127](https://github.com/Anas127)) : intégration des références TorchVision, implémentation du dataset PyTorch, adaptation du modèle Faster R-CNN pré-entraîné COCO à la classe piéton, entraînement et génération des prédictions.
+- **anass10i** ([anass10i](https://github.com/anass10i)) : implémentation des métriques d'évaluation (IoU, precision, recall, AP@0.50), évaluation du baseline, comparaison baseline/fine-tuning, analyse des erreurs et réalisation de l'interface de démonstration Streamlit.
 
 ---
 
 ## 2. Réalisations
 
-### Partie A — Données
+### Données
 - Téléchargement et extraction de **Penn-Fudan Ped** : 170 images, 423 piétons.
 - Les boîtes entourant chaque piéton sont déduites automatiquement des masques fournis avec les images, avec une vérification croisée des fichiers de référence (écart maximum 6 pixels).
 - Découpage figé du jeu de données : **119 images pour l'entraînement / 26 pour la validation / 25 pour le test**, enregistré dans `data/splits.json`.
 - Figure de contrôle des piétons annotés générée (non versionnée).
 
-### Partie B — Modèle et entraînement
+### Modèle et entraînement
 - Reprise d'un détecteur de piétons déjà entraîné, adapté ensuite à notre jeu de données.
 - Préparation des images en Python : redimensionnement et retournements pour l'entraînement.
 - Le modèle de départ (Faster R-CNN pré-entraîné sur COCO) a été spécialisé sur la classe « piéton », avec une partie des couches gelées pour stabiliser l'apprentissage.
 - Entraînement reproductible, meilleur modèle conservé : **meilleur score de validation = 1,0000 (dès la première passe)**.
 - Résultats bruts enregistrés : `outputs/predictions_val.json`, `outputs/predictions_test.json`.
 
-### Partie C — Évaluation et interface
+### Évaluation et interface
 - Outils de mesure réécrits localement : score global, précision et rappel.
 - Le modèle de départ (COCO) a été évalué sur exactement les mêmes images de test : `outputs/baseline_predictions_test.json`.
 - Comparaison chiffrée et courbe précision–rappel : `outputs/metrics.json`, `outputs/pr_curve.png`.

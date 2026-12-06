@@ -1,7 +1,7 @@
 """Dataset PyTorch Penn-Fudan et transforms du tutoriel TorchVision.
 
 Les boîtes viennent des masques PNG (comme dans le tutoriel officiel) et les
-images appartiennent aux splits figés dans ``data/splits.json`` (tâche A).
+images appartiennent aux splits figés dans ``data/splits.json``.
 """
 
 import sys
@@ -28,7 +28,7 @@ PERSON_LABEL = 1
 def resize_scale(width: int, height: int, min_size: int = 800, max_size: int = 1333) -> float:
     """Facteur appliqué par ``Resize`` pour passer à l'image redimensionnée.
 
-    Utile à la tâche C pour ramener les boîtes prédites (exprimées dans le
+    Utile pour ramener les boîtes prédites (exprimées dans le
     repère 800/1333) au repère de l'image originale lors de l'affichage.
     """
     scale = min_size / min(height, width)

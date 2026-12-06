@@ -6,13 +6,11 @@ Détection de piétons dans des images **Penn-Fudan** par fine-tuning d'un déte
 
 Adapter un détecteur entraîné sur COCO à la classe `person` sur un petit jeu de données d'images de piétons, puis évaluer les résultats avec **precision**, **recall** et **AP@IoU=0.50**, en comparant avec un baseline et en analysant les échecs.
 
-## État d'avancement
+## Contributeurs
 
-- [x] Initialisation du dépôt privé
-- [x] Préparation des données (annotations, split, visualisation)
-- [x] Fine-tuning du modèle
-- [x] Évaluation et analyse des erreurs
-- [x] Démonstration Streamlit
+- **Nassim Najid** ([nassim-najid](https://github.com/nassim-najid)) : mise en place du dépôt, préparation du jeu de données Penn-Fudan (téléchargement, lecture des annotations/masques, génération du split train/val/test).
+- **Anas Bahraoui** ([Anas127](https://github.com/Anas127)) : intégration des références TorchVision, implémentation du dataset PyTorch, adaptation et entraînement du modèle Faster R-CNN, génération des prédictions.
+- **anass10i** ([anass10i](https://github.com/anass10i)) : implémentation des métriques d'évaluation (IoU, precision, recall, AP@0.50), comparaison baseline/fine-tuning, analyse des erreurs et réalisation de l'interface de démonstration Streamlit.
 
 ## Structure
 
@@ -37,9 +35,9 @@ pip install -r requirements.txt
 
 Le code est conçu pour tourner d'abord en local (CPU ou GPU), puis sur Google Colab si nécessaire. Les seeds et les chemins relatifs sont utilisés pour garantir la reproductibilité.
 
-PyTorch et TorchVision ne sont nécessaires qu'à partir de la tâche B ; les scripts de la tâche A tournent avec `numpy`, `Pillow` et `matplotlib` uniquement.
+PyTorch et TorchVision ne sont nécessaires que pour l'entraînement et l'évaluation ; la préparation des données fonctionne avec `numpy`, `Pillow` et `matplotlib` uniquement.
 
-## Partie C — Évaluation et démo
+## Évaluation et démonstration
 
 ```bash
 .venv\Scripts\python.exe scripts\evaluate.py       # métriques, baseline, PR, analyse d'erreurs
@@ -56,10 +54,6 @@ Résultats sur le split test (25 images, 63 piétons, IoU = 0.50) :
 L’interface `app.py` est guidée en quatre onglets : **Explorer** (image annotée + légende), **Comparer** (cartes de métriques, tableau, graphique et courbe PR), **Erreurs** (faux positifs, galerie) et **Comprendre** (signification des couleurs et des chiffres).
 
 Les artéfacts sont dans `outputs/` : `metrics.json`, `pr_curve.png`, `error_analysis.json`, `error_gallery.png` et `baseline_predictions_test.json`.
-
-## Suivi des tâches
-
-Voir [TASKS.md](TASKS.md) pour le découpage A / B / C et l'état d'avancement.
 
 ## Crédits
 

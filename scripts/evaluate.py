@@ -1,6 +1,6 @@
-"""Évaluation finale (tâche C) : baseline COCO vs modèle fine-tuné.
+"""Évaluation finale : baseline COCO vs modèle fine-tuné.
 
-Génère, à partir de ``data/splits.json`` et des prédictions de la tâche B :
+Génère, à partir de ``data/splits.json`` et des prédictions sauvegardées :
 
 * ``outputs/baseline_predictions_test.json`` : prédictions du Faster R-CNN COCO
   brut (sans fine-tuning), classe ``person`` uniquement ;
