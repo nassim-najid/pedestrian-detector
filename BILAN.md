@@ -34,7 +34,7 @@
 - Le modèle de départ (COCO) a été évalué sur exactement les mêmes images de test : `outputs/baseline_predictions_test.json`.
 - Comparaison chiffrée et courbe précision–rappel : `outputs/metrics.json`, `outputs/pr_curve.png`.
 - Analyse des erreurs : `outputs/error_analysis.json`, `outputs/error_gallery.png`.
-- Démo Streamlit `app.py` : 4 onglets guidés, légende claire, métriques, icônes vectorielles, thème clair.
+- Démo Streamlit `app.py` : 3 onglets guidés, légende claire, métriques, icônes vectorielles, thème clair.
 
 ---
 

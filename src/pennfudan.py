@@ -21,20 +21,9 @@ if str(REF_DIR) not in sys.path:
 from transforms import Compose, PILToTensor, RandomHorizontalFlip, ToDtype  # noqa: E402
 
 from src.annotations import DATA_DIR, image_names, mask_boxes  # noqa: E402
+from src.geometry import resize_scale  # noqa: E402,F401
 
 PERSON_LABEL = 1
-
-
-def resize_scale(width: int, height: int, min_size: int = 800, max_size: int = 1333) -> float:
-    """Facteur appliqué par ``Resize`` pour passer à l'image redimensionnée.
-
-    Utile pour ramener les boîtes prédites (exprimées dans le
-    repère 800/1333) au repère de l'image originale lors de l'affichage.
-    """
-    scale = min_size / min(height, width)
-    if max(height, width) * scale > max_size:
-        scale = max_size / max(height, width)
-    return scale
 
 
 class Resize:

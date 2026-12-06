@@ -102,9 +102,13 @@ def plot_pr_curve(results: dict[str, dict], path: Path) -> None:
 
 
 def _draw_cases(cases: list[tuple[str, dict]], path: Path) -> None:
+    if not cases:
+        return
     n_cols = 3
-    n_rows = 2
-    fig, axes = plt.subplots(n_rows, n_cols, figsize=(13, 8))
+    # Une ligne par groupe de trois cas : évite une rangée vide quand il y a
+    # moins de six erreurs (par exemple 0 détection manquée).
+    n_rows = (len(cases) + n_cols - 1) // n_cols
+    fig, axes = plt.subplots(n_rows, n_cols, figsize=(13, 4 * n_rows), squeeze=False)
     for ax, (kind, item) in zip(axes.flat, cases):
         name = item["image"]
         image = Image.open(DATA_DIR / "PNGImages" / name).convert("RGB")
@@ -129,7 +133,7 @@ def _draw_cases(cases: list[tuple[str, dict]], path: Path) -> None:
 
 
 def plot_error_gallery(analysis: dict, path: Path) -> None:
-    """Galerie 2x3 : 3 faux positifs et 3 détections manquées du modèle final."""
+    """Galerie : jusqu'à 3 faux positifs et 3 détections manquées du modèle final."""
     errors = analysis["fine_tuned"]
     cases = [("FP", item) for item in errors["false_positives"][:3]]
     cases += [("MISS", item) for item in errors["missed"][:3]]
