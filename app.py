@@ -1,4 +1,4 @@
-"""Démo Streamlit — détection de piétons sur Penn-Fudan (partie C).
+r"""Démo Streamlit — détection de piétons sur Penn-Fudan (partie C).
 
 Lance avec ::
 
@@ -10,8 +10,10 @@ et analyser les erreurs.
 
 from __future__ import annotations
 
+import base64
 import html
 import json
+from io import BytesIO
 from pathlib import Path
 
 import numpy as np
@@ -80,12 +82,7 @@ CSS = """
     box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
   }
   .legend-item { display: flex; align-items: center; gap: 9px; }
-  .legend-item .badge { margin-left: 4px; }
   .swatch { width: 16px; height: 16px; border-radius: 5px; flex: none; }
-  .badge, .badge * {
-    display: inline-block; color: #ffffff !important; font-weight: 700; font-size: 0.8rem;
-    padding: 2px 9px; border-radius: 999px; margin-left: auto;
-  }
   .muted { color: #475569 !important; font-size: 0.88rem; }
   .metric-label {
     color: #64748b !important; font-size: 0.85rem; font-weight: 600;
@@ -93,31 +90,46 @@ CSS = """
   }
   .metric-value { color: var(--accent) !important; font-size: 2rem; font-weight: 800; line-height: 1.1; }
   .metric-hint { color: #64748b !important; font-size: 0.8rem; margin-top: 6px; }
-  .fp-card {
-    display: flex; align-items: stretch; flex-wrap: wrap;
-    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px;
-    padding: 20px 26px; margin-bottom: 14px;
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  .error-grid {
+    display: grid; grid-template-columns: 2.2fr 1fr; gap: 16px;
+    align-items: stretch; margin-bottom: 14px;
   }
-  .fp-col { flex: 1 1 180px; text-align: center; padding: 4px 18px; }
+  .stat-card {
+    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px;
+    padding: 18px 22px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  }
+  .stat-card-title {
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 700; color: #0f172a !important; margin-bottom: 14px;
+  }
+  .stat-card-title svg { flex: none; }
+  .fp-row { display: flex; align-items: stretch; flex-wrap: wrap; }
+  .fp-col { flex: 1 1 90px; text-align: center; padding: 4px 10px; }
   .fp-model {
     display: flex; align-items: center; justify-content: center; gap: 7px;
-    color: #475569 !important; font-weight: 650; font-size: 0.9rem;
+    color: #475569 !important; font-weight: 650; font-size: 0.88rem;
   }
-  .fp-value { font-size: 2.8rem; font-weight: 800; line-height: 1.1; margin: 6px 0 2px; }
+  .fp-value { font-size: 2.6rem; font-weight: 800; line-height: 1.1; margin: 6px 0 2px; }
   .fp-caption { color: #64748b !important; font-size: 0.83rem; }
   .fp-bar {
     height: 7px; border-radius: 999px; background: #eef2f7;
-    margin: 12px auto 0; max-width: 230px; overflow: hidden;
+    margin: 10px auto 0; max-width: 150px; overflow: hidden;
   }
   .fp-bar span { display: block; height: 100%; border-radius: 999px; }
   .fp-improvement {
-    flex: 0 0 170px; display: flex; flex-direction: column; justify-content: center;
-    align-items: center; padding: 4px 18px; text-align: center;
+    flex: 0 0 120px; display: flex; flex-direction: column; justify-content: center;
+    align-items: center; padding: 4px 12px; text-align: center;
     border-left: 1px dashed #e2e8f0; border-right: 1px dashed #e2e8f0;
   }
-  .fp-delta { font-size: 1.9rem; font-weight: 800; color: #16a34a !important; line-height: 1.1; }
-  @media (max-width: 950px) {
+  .fp-delta { font-size: 1.8rem; font-weight: 800; color: #16a34a !important; line-height: 1.1; }
+  .missed-card { display: flex; flex-direction: column; }
+  .missed-body {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    padding-bottom: 8px;
+  }
+  @media (max-width: 780px) {
+    .error-grid { grid-template-columns: 1fr; }
     .fp-improvement {
       flex: 1 1 100%; border-left: none; border-right: none;
       border-top: 1px dashed #e2e8f0; border-bottom: 1px dashed #e2e8f0;
@@ -136,6 +148,18 @@ CSS = """
     margin: 10px 0 8px;
   }
   .section-title svg { flex: none; }
+  /* Sélecteur d'images épuré : pas d'en-tête ni de barre d'outils. */
+  .st-key-image_picker_shell {
+    height: 235px;
+    flex: none !important;
+    overflow: hidden;
+  }
+  .st-key-image_picker_shell [data-testid="stDataFrame"] {
+    margin-top: -93px;
+  }
+  .st-key-image_picker_shell [data-testid="stElementToolbar"] {
+    display: none !important;
+  }
   section[data-testid="stSidebar"] { background: #ffffff; }
 </style>
 """
@@ -172,24 +196,29 @@ def load_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+@st.cache_data(show_spinner=False)
+def image_thumbnails(names: tuple[str, ...]) -> dict[str, str]:
+    """Vignettes en data URL : le sélecteur montre les images, pas seulement leur nom."""
+    thumbnails: dict[str, str] = {}
+    for name in names:
+        image = Image.open(DATA_DIR / "PNGImages" / name).convert("RGB")
+        image.thumbnail((160, 120))
+        buffer = BytesIO()
+        image.save(buffer, format="JPEG", quality=70)
+        encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
+        thumbnails[name] = f"data:image/jpeg;base64,{encoded}"
+    return thumbnails
+
+
 def by_image(records: list[dict]) -> dict[str, dict]:
     return {record["image"]: record for record in records}
 
 
-def badge(text: str, color: str) -> str:
-    return f'<span class="badge" style="background:{color}">{html.escape(text)}</span>'
-
-
-def legend_item(
-    color: str, title: str, description: str, count: int | None = None, name: str = "check"
-) -> str:
-    count_html = badge(str(count), color) if count is not None else ""
+def legend_item(color: str, label: str) -> str:
     return (
         '<div class="legend-item">'
         f'<span class="swatch" style="background:{color}"></span>'
-        f'{icon(name, 16)}'
-        f'<span><b>{html.escape(title)}</b> <span class="muted">— {html.escape(description)}</span></span>'
-        f'{count_html}'
+        f"<b>{html.escape(label)}</b>"
         "</div>"
     )
 
@@ -224,9 +253,14 @@ def overlay_boxes(
     return image
 
 
-def detection_count(record: dict, threshold: float) -> int:
-    """Nombre de détections affichées au-dessus du seuil."""
-    return sum(1 for score in record.get("scores", []) if score >= threshold)
+def above_threshold(record: dict, threshold: float) -> tuple[list[list[float]], list[float]]:
+    """Ne garde que les boîtes dont le score atteint le seuil."""
+    pairs = [
+        (box, score)
+        for box, score in zip(record.get("boxes", []), record.get("scores", []))
+        if score >= threshold
+    ]
+    return [box for box, _ in pairs], [score for _, score in pairs]
 
 
 def render_explorer(
@@ -243,59 +277,54 @@ def render_explorer(
     show_original: bool,
 ) -> None:
     annotated = original.copy()
+    fine_boxes, fine_scores = above_threshold(fine_record, threshold)
+    base_boxes, base_scores = above_threshold(base_record, threshold)
 
     if show_gt:
-        overlay_boxes(annotated, gt_boxes, None, COLORS["gt"], "GT")
+        overlay_boxes(annotated, gt_boxes, None, COLORS["gt"], "réel")
     if show_fine:
         overlay_boxes(
             annotated,
-            fine_record.get("boxes", []),
-            fine_record.get("scores", []),
+            fine_boxes,
+            fine_scores,
             COLORS["fine"],
-            "FT",
+            "entraîné",
             scale,
         )
     if show_base:
         overlay_boxes(
             annotated,
-            base_record.get("boxes", []),
-            base_record.get("scores", []),
+            base_boxes,
+            base_scores,
             COLORS["base"],
-            "COCO",
+            "départ",
             scale,
         )
-
-    fine_scores = [s for s in fine_record.get("scores", []) if s >= threshold]
-    base_scores = [s for s in base_record.get("scores", []) if s >= threshold]
 
     if show_original:
         col_original, col_annotated = st.columns(2)
         with col_original:
             st.markdown(section_title("Image brute", "image"), unsafe_allow_html=True)
-            st.image(original, use_container_width=True)
+            st.image(original, width="stretch")
         with col_annotated:
             st.markdown(section_title("Image annotée", "scan"), unsafe_allow_html=True)
-            st.image(annotated, use_container_width=True)
+            st.image(annotated, width="stretch")
     else:
-        st.markdown(section_title("Image annotée", "scan"), unsafe_allow_html=True)
-        st.image(annotated, use_container_width=True)
+        _, col_annotated, _ = st.columns([1, 2, 1])
+        with col_annotated:
+            st.markdown(section_title("Image annotée", "scan"), unsafe_allow_html=True)
+            st.image(annotated, width="stretch")
 
     st.markdown(
         '<div class="legend-bar">'
-        + legend_item(
-            COLORS["gt"], "Vert", "piéton réellement présent", len(gt_boxes), "check"
-        )
-        + legend_item(
-            COLORS["fine"], "Rouge", "détection du modèle entraîné", len(fine_scores), "target"
-        )
-        + legend_item(
-            COLORS["base"], "Bleu", "détection du modèle de départ", len(base_scores), "layers"
-        )
+        + legend_item(COLORS["gt"], "Piéton réel")
+        + legend_item(COLORS["fine"], "Modèle entraîné")
+        + legend_item(COLORS["base"], "Modèle de départ")
         + "</div>",
         unsafe_allow_html=True,
     )
     st.markdown(
-        f'<div class="muted" style="text-align:center;margin-bottom:10px;">'
+        f'<div class="muted" style="margin-bottom:10px;">'
         f"Seuil actuel : <b>{threshold:.2f}</b></div>",
         unsafe_allow_html=True,
     )
@@ -381,48 +410,53 @@ def render_errors(errors: dict) -> None:
     reduction_pct = (reduction / base_fp * 100) if base_fp else 0.0
     max_fp = max(base_fp, fine_fp, 1)
 
-    st.markdown(section_title("Faux positifs", "alert"), unsafe_allow_html=True)
+    st.markdown(section_title("Analyse des erreurs", "alert"), unsafe_allow_html=True)
+    missed_caption = (
+        "piétons annotés non trouvés"
+        if missed
+        else "aucun piéton manqué sur les images de test"
+    )
     st.markdown(
-        '<div class="fp-card">'
+        '<div class="error-grid">'
+        '<div class="stat-card">'
+        f'<div class="stat-card-title">{icon("alert", 16)} Faux positifs</div>'
+        '<div class="fp-row">'
         '<div class="fp-col">'
-        f'<div class="fp-model">{icon("layers", 16)} Modèle de départ</div>'
+        f'<div class="fp-model">{icon("layers", 15)} Départ</div>'
         f'<div class="fp-value" style="color:{COLORS["base"]}">{base_fp}</div>'
-        '<div class="fp-caption">boîtes sans piéton correspondant</div>'
         f'<div class="fp-bar"><span style="width:{base_fp / max_fp * 100:.0f}%;'
         f'background:{COLORS["base"]}"></span></div>'
         "</div>"
         '<div class="fp-improvement">'
         f'<div class="fp-delta">−{reduction}</div>'
-        f'<div class="fp-caption">faux positifs en moins<br><b>−{reduction_pct:.0f} %</b></div>'
+        f'<div class="fp-caption">en moins<br><b>−{reduction_pct:.0f} %</b></div>'
         "</div>"
         '<div class="fp-col">'
-        f'<div class="fp-model">{icon("target", 16)} Modèle entraîné</div>'
+        f'<div class="fp-model">{icon("target", 15)} Entraîné</div>'
         f'<div class="fp-value" style="color:{COLORS["fine"]}">{fine_fp}</div>'
-        '<div class="fp-caption">boîtes sans piéton correspondant</div>'
         f'<div class="fp-bar"><span style="width:{fine_fp / max_fp * 100:.0f}%;'
         f'background:{COLORS["fine"]}"></span></div>'
+        "</div>"
+        "</div>"
+        "</div>"
+        '<div class="stat-card missed-card">'
+        f'<div class="stat-card-title">{icon("search", 16)} Détections manquées</div>'
+        '<div class="missed-body">'
+        f'<div class="fp-value" style="color:{COLORS["gt"]}">{missed}</div>'
+        f'<div class="fp-caption">{missed_caption}</div>'
+        "</div>"
         "</div>"
         "</div>",
         unsafe_allow_html=True,
     )
 
-    _, col_missed, _ = st.columns([1, 1.1, 1])
-    with col_missed:
-        st.markdown(
-            kpi_card(
-                "Détections manquées",
-                str(missed),
-                "piétons annotés non trouvés",
-                COLORS["gt"],
-                "search",
-            ),
-            unsafe_allow_html=True,
-        )
-
     if ERROR_GALLERY_PATH.exists():
         st.markdown(section_title("Exemples", "image"), unsafe_allow_html=True)
         st.image(str(ERROR_GALLERY_PATH), use_container_width=True)
-        st.caption("Rouge = faux positif · Magenta = détection manquée")
+        caption = "Rouge = faux positif"
+        if missed:
+            caption += " · Magenta = détection manquée"
+        st.caption(caption)
 
 
 def main() -> None:
@@ -456,18 +490,43 @@ def main() -> None:
     metrics = load_json(METRICS_PATH) if METRICS_PATH.exists() else None
     errors = load_json(ERRORS_PATH) if ERRORS_PATH.exists() else None
 
-    st.markdown(section_title("Réglages", "sliders"), unsafe_allow_html=True)
+    st.sidebar.markdown(section_title("Image de test", "image"), unsafe_allow_html=True)
 
-    name = st.sidebar.selectbox(
-        ":material/image: Image de test",
-        test_names,
-        help="Parcourez les images de test.",
+    names = tuple(test_names)
+    thumbnails = image_thumbnails(names)
+    picker = pd.DataFrame(
+        {
+            "Aperçu": [thumbnails[n] for n in names],
+            "Image": [
+                n.removesuffix(".png")
+                .replace("FudanPed", "Fudan ")
+                .replace("PennPed", "Penn ")
+                for n in names
+            ],
+        }
     )
+    with st.sidebar.container(key="image_picker_shell"):
+        event = st.dataframe(
+            picker,
+            hide_index=True,
+            height=328,
+            row_height=58,
+            column_config={
+                "Aperçu": st.column_config.ImageColumn("", width=76),
+                "Image": st.column_config.TextColumn(""),
+            },
+            on_select="rerun",
+            selection_mode="single-row-required",
+            selection_default={"selection": {"rows": [0]}},
+            key="image_picker",
+        )
+    selected_rows = getattr(event.selection, "rows", []) or [0]
+    name = names[selected_rows[0]]
 
+    st.sidebar.markdown(section_title("Réglages", "sliders"), unsafe_allow_html=True)
     threshold = st.sidebar.slider(
         ":material/tune: Seuil de confiance",
         0.0, 1.0, 0.5, 0.05,
-        help="Plus le seuil est élevé, moins il y a de boîtes affichées.",
     )
 
     st.sidebar.markdown(section_title("Couleurs affichées", "layers"), unsafe_allow_html=True)
