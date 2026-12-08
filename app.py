@@ -32,6 +32,7 @@ BASELINE_PATH = ROOT / "outputs" / "baseline_predictions_test.json"
 METRICS_PATH = ROOT / "outputs" / "metrics.json"
 PR_CURVE_PATH = ROOT / "outputs" / "pr_curve.png"
 ERROR_GALLERY_PATH = ROOT / "outputs" / "error_gallery.png"
+THRESHOLD_SWEEP_PATH = ROOT / "outputs" / "threshold_sweep.json"
 
 COLORS = {
     "gt": "#16a34a",   # vert
@@ -161,7 +162,8 @@ CSS = """
     display: none !important;
   }
   /* Tableau comparatif : masquer la barre d'actions qui apparaît au survol. */
-  .st-key-compare_table [data-testid="stElementToolbar"] {
+  .st-key-compare_table [data-testid="stElementToolbar"],
+  .st-key-threshold_table [data-testid="stElementToolbar"] {
     display: none !important;
   }
   section[data-testid="stSidebar"] { background: #ffffff; }
@@ -260,6 +262,31 @@ def metrics_at_threshold(
         "precision": total_tp / max(total_tp + total_fp, 1),
         "recall": total_tp / max(total_gt, 1),
     }
+
+
+# Pas de 0,05 : assez fin pour voir le compromis sans surcharger le tableau.
+SWEEP_THRESHOLDS = tuple(round(0.05 * index, 2) for index in range(20))
+
+
+@st.cache_data(show_spinner=False)
+def threshold_sweep(
+    fine_records: dict[str, dict],
+    base_records: dict[str, dict],
+    gt_by_image: dict[str, list[list[float]]],
+    thresholds: tuple[float, ...] = SWEEP_THRESHOLDS,
+) -> pd.DataFrame:
+    """Précision, rappel et erreurs des deux modèles pour chaque seuil."""
+    rows = []
+    for threshold in thresholds:
+        row: dict[str, float | int] = {"Seuil": threshold}
+        for label, records in (("entraîné", fine_records), ("départ", base_records)):
+            result = metrics_at_threshold(records, gt_by_image, threshold)
+            row[f"Précision ({label})"] = result["precision"]
+            row[f"Rappel ({label})"] = result["recall"]
+            row[f"FP ({label})"] = result["fp"]
+            row[f"FN ({label})"] = result["fn"]
+        rows.append(row)
+    return pd.DataFrame(rows)
 
 
 def legend_item(color: str, label: str) -> str:
@@ -383,7 +410,13 @@ def render_explorer(
     )
 
 
-def render_compare(metrics: dict, live: dict, threshold: float) -> None:
+def render_compare(
+    metrics: dict,
+    live: dict,
+    threshold: float,
+    sweep: pd.DataFrame,
+    validation: dict,
+) -> None:
     baseline = metrics["baseline"]
     fine = metrics["fine_tuned"]
     base_live = live["baseline"]
@@ -393,9 +426,9 @@ def render_compare(metrics: dict, live: dict, threshold: float) -> None:
     with cols[0]:
         st.markdown(
             kpi_card(
-                "AP@0.50",
+                "AP@0.50 (score global)",
                 f"{fine['ap50']:.4f}",
-                f"modèle de départ : {baseline['ap50']:.4f}",
+                f"tous seuils confondus · départ : {baseline['ap50']:.4f}",
                 COLORS["fine"],
                 "target",
             ),
@@ -472,6 +505,64 @@ def render_compare(metrics: dict, live: dict, threshold: float) -> None:
     if PR_CURVE_PATH.exists():
         st.markdown(section_title("Courbe précision–rappel", "chart"), unsafe_allow_html=True)
         st.image(str(PR_CURVE_PATH), width=700)
+
+    st.markdown(
+        section_title("Effet du seuil de confiance", "sliders"),
+        unsafe_allow_html=True,
+    )
+    curve = sweep.set_index("Seuil")[
+        [
+            "Précision (entraîné)",
+            "Rappel (entraîné)",
+            "Précision (départ)",
+            "Rappel (départ)",
+        ]
+    ]
+    st.line_chart(curve, height=300)
+
+    key_rows = [0.0, 0.25, 0.5, 0.75, 0.9]
+    key_table = sweep[sweep["Seuil"].isin(key_rows)][
+        [
+            "Seuil",
+            "Précision (entraîné)",
+            "Rappel (entraîné)",
+            "FP (entraîné)",
+            "FN (entraîné)",
+            "FP (départ)",
+        ]
+    ]
+    with st.container(key="threshold_table"):
+        st.dataframe(
+            key_table,
+            hide_index=True,
+            width="stretch",
+            column_config={
+                "Seuil": st.column_config.NumberColumn("Seuil", format="%.2f"),
+                "Précision (entraîné)": st.column_config.NumberColumn(
+                    "Précision", format="%.4f"
+                ),
+                "Rappel (entraîné)": st.column_config.NumberColumn(
+                    "Rappel", format="%.4f"
+                ),
+                "FP (entraîné)": st.column_config.NumberColumn("Faux positifs"),
+                "FN (entraîné)": st.column_config.NumberColumn("Piétons manqués"),
+                "FP (départ)": st.column_config.NumberColumn(
+                    "Faux positifs (départ)"
+                ),
+            },
+        )
+
+    st.caption(
+        f"Seuil courant : {threshold:.2f} → précision {fine_live['precision']:.4f}, "
+        f"{fine_live['fp']} faux positifs, {fine_live['fn']} piéton(s) manqué(s). "
+        "Le seuil ne change pas l’AP@0.50, qui reste un score global de classement."
+    )
+    selected = validation.get("best_f1_threshold")
+    if selected is not None:
+        st.caption(
+            f"Seuil retenu sur la validation (meilleur F1) : {selected:.2f} "
+            f"(F1 = {validation['best_f1']:.4f}) — choisi sans regarder le test."
+        )
 
 
 def render_errors(live: dict, threshold: float) -> None:
@@ -622,6 +713,9 @@ def main() -> None:
         "baseline": metrics_at_threshold(base_by_image, truth, threshold),
         "fine_tuned": metrics_at_threshold(fine_by_image, truth, threshold),
     }
+    sweep = threshold_sweep(fine_by_image, base_by_image, truth)
+    sweep_info = load_json(THRESHOLD_SWEEP_PATH) if THRESHOLD_SWEEP_PATH.exists() else {}
+    validation = sweep_info.get("validation", {})
 
     with tab_explore:
         original = Image.open(DATA_DIR / "PNGImages" / name).convert("RGB")
@@ -641,7 +735,7 @@ def main() -> None:
 
     with tab_compare:
         if metrics:
-            render_compare(metrics, live, threshold)
+            render_compare(metrics, live, threshold, sweep, validation)
         else:
             st.info("Les résultats ne sont pas encore disponibles.")
 

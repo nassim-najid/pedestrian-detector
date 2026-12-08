@@ -22,6 +22,8 @@ outputs/*
 !outputs/error_analysis.json
 !outputs/pr_curve.png
 !outputs/error_gallery.png
+!outputs/threshold_sweep.json
+!outputs/threshold_sweep.png
 
 # Fichiers temporaires locaux
 gh_login.txt

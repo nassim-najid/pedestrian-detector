@@ -34,6 +34,7 @@
 - Le modèle de départ (COCO) a été évalué sur exactement les mêmes images de test : `outputs/baseline_predictions_test.json`.
 - Comparaison chiffrée et courbe précision–rappel : `outputs/metrics.json`, `outputs/pr_curve.png`.
 - Analyse des erreurs : `outputs/error_analysis.json`, `outputs/error_gallery.png`.
+- Étude du seuil de confiance (extension optionnelle du sujet) : balayage 0,00–0,95 pour les deux modèles, seuil retenu sur la validation, résultats dans `outputs/threshold_sweep.json` et `threshold_sweep.png`.
 - Démo Streamlit `app.py` : 3 onglets guidés, légende claire, métriques, icônes vectorielles, thème clair.
 
 ---
@@ -50,7 +51,18 @@
 - Progrès du score global : **+0,0016**.
 - Faux positifs : **179 → 73**, soit **106 de moins (−59 %)**.
 - Aucun piéton manqué dans les deux cas.
-- Les chiffres sont calculés sur toutes les prédictions ; le score global résume la qualité du modèle sur l'ensemble des seuils. Le curseur de l'interface permet d'explorer un réglage précis.
+- Les chiffres du tableau sont calculés au seuil 0,0 (toutes les prédictions) ; le score global (AP@0.50) résume la qualité du modèle sur l'ensemble des seuils.
+
+**Extension — effet du seuil de confiance.** Le balayage `scripts/threshold_sweep.py` mesure précision, rappel et faux positifs du modèle entraîné sur le test, pour des seuils de 0,00 à 0,95 :
+
+| Seuil | Précision | Rappel | Faux positifs |
+|---|---:|---:|---:|
+| 0,00 | 0,4632 | 1,0000 | 73 |
+| 0,50 | 0,8289 | 1,0000 | 13 |
+| 0,70 | 0,8630 | 1,0000 | 10 |
+| 0,90 | 0,9130 | 1,0000 | 6 |
+
+Le seuil est choisi sur la **validation** (meilleur F1 = 0,9538), jamais sur le test : **0,90**. Sur le test, ce seuil donne précision **0,9130**, rappel **1,0000** et **6 faux positifs** au lieu de 73 à 0,0, sans piéton manqué. Le rappel reste à 1,0000 jusqu'à 0,90 : sur ce jeu, monter le seuil supprime des faux positifs sans perdre de piéton. C'est un réglage opérationnel, pas une amélioration du modèle — l'AP@0.50 reste le score de classement global, indépendant du seuil.
 
 **Lecture** : le modèle de départ est déjà très performant sur ce petit jeu de données (il trouve tous les piétons). L'entraînement n'améliore presque pas le score global, mais il améliore nettement la **qualité des boîtes** : beaucoup moins de détections erronées, précision presque doublée.
 
@@ -72,14 +84,14 @@
 - **Jeu de données très petit** (170 images) : le risque de sur-apprentissage est réel ; le meilleur modèle est celui de la première passe, ce qui confirme que les passes suivantes n'ont pas amélioré la validation.
 - **Modèle de départ déjà excellent** : un score global de 0,9974 rend le gain marginal ; l'intérêt de l'entraînement se voit surtout sur la réduction des faux positifs.
 - **Précision globale modérée** (0,4632) car toutes les boîtes de faible confiance sont comptées ; en pratique, un seuil de 0,50–0,70 donne un résultat visuel beaucoup plus propre.
-- **Une seule mesure globale** : le score utilisé est celui demandé par le sujet, sans variantes supplémentaires.
+- **Seuil calibré sur peu de données** : le seuil retenu (0,90) vient de 26 images de validation ; un jeu plus large rendrait ce réglage plus stable.
 - Environnement local installé via **uv + PyTorch CPU** ; sur une autre machine, les dépendances doivent être installées à partir du fichier `requirements.txt`.
 
 ---
 
 ## 6. Pistes d'amélioration
 
-1. **Ajuster le seuil de décision** (0,5–0,7) et documenter le compromis précision/rappel.
+1. **Consolider le seuil de décision** : 0,90 est retenu sur la validation, mais un jeu de validation plus grand rendrait ce choix plus robuste.
 2. **Augmenter les données** (plus d'images, transformations variées) ou figer davantage de couches pour stabiliser l'apprentissage.
 3. **Arrêter l'entraînement plus tôt** ou réduire le nombre de passes, puisque le meilleur modèle est obtenu dès la première.
 4. **Diversifier les exemples d'erreurs** : la galerie actuelle montre surtout des doublons et des boîtes recouvrant partiellement un piéton.

@@ -51,9 +51,29 @@ Résultats sur le split test (25 images, 63 piétons, IoU = 0.50) :
 | Faster R-CNN COCO (baseline) | 0.9974 | 0.2603 | 1.0000 |
 | Faster R-CNN fine-tuné | **0.9990** | **0.4632** | 1.0000 |
 
+Les scores de précision/rappel du tableau sont mesurés au seuil 0,0 (toutes les détections) ; l'AP@0.50 est un score global, indépendant du seuil.
+
+### Extension : effet du seuil de confiance
+
+```bash
+.venv\Scripts\python.exe scripts\threshold_sweep.py   # → outputs/threshold_sweep.json + threshold_sweep.png
+```
+
+Le script balaie les seuils de 0,00 à 0,95 (pas de 0,05) sur le test pour les deux modèles, et retient un seuil sur la **validation** (meilleur F1), sans regarder le test :
+
+| Seuil | Précision | Rappel | Faux positifs |
+|---|---:|---:|---:|
+| 0,00 | 0,4632 | 1,0000 | 73 |
+| 0,25 | 0,7500 | 1,0000 | 21 |
+| 0,50 | 0,8289 | 1,0000 | 13 |
+| 0,75 | 0,8750 | 1,0000 | 9 |
+| 0,90 | 0,9130 | 1,0000 | 6 |
+
+Seuil retenu sur la validation : **0,90** (F1 = 0,9538). Sur le test il donne précision **0,9130**, rappel **1,0000** et **6 faux positifs** au lieu de 73 à 0,0, sans piéton manqué. L'onglet **Comparer** recalcule précision, rappel, faux positifs et piétons manqués au seuil choisi dans la barre latérale, et trace ces courbes ; la galerie de l'onglet **Erreurs** reste générée au seuil 0,0 et le précise.
+
 L’interface `app.py` est guidée en trois onglets : **Explorer** (image annotée + légende), **Comparer** (cartes de métriques, tableau, graphique et courbe PR) et **Erreurs** (faux positifs, galerie).
 
-Les artéfacts sont dans `outputs/` : `metrics.json`, `pr_curve.png`, `error_analysis.json`, `error_gallery.png` et `baseline_predictions_test.json`.
+Les artéfacts sont dans `outputs/` : `metrics.json`, `pr_curve.png`, `error_analysis.json`, `error_gallery.png`, `baseline_predictions_test.json`, `threshold_sweep.json` et `threshold_sweep.png`.
 
 ## Crédits
 
