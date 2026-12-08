@@ -23,13 +23,13 @@ from PIL import Image, ImageDraw
 
 from src.annotations import DATA_DIR, mask_boxes
 from src.geometry import resize_scale
+from src.metrics import match_detections
 
 ROOT = Path(__file__).resolve().parent
 SPLIT_PATH = ROOT / "data" / "splits.json"
 PREDICTIONS_PATH = ROOT / "outputs" / "predictions_test.json"
 BASELINE_PATH = ROOT / "outputs" / "baseline_predictions_test.json"
 METRICS_PATH = ROOT / "outputs" / "metrics.json"
-ERRORS_PATH = ROOT / "outputs" / "error_analysis.json"
 PR_CURVE_PATH = ROOT / "outputs" / "pr_curve.png"
 ERROR_GALLERY_PATH = ROOT / "outputs" / "error_gallery.png"
 
@@ -160,6 +160,10 @@ CSS = """
   .st-key-image_picker_shell [data-testid="stElementToolbar"] {
     display: none !important;
   }
+  /* Tableau comparatif : masquer la barre d'actions qui apparaît au survol. */
+  .st-key-compare_table [data-testid="stElementToolbar"] {
+    display: none !important;
+  }
   section[data-testid="stSidebar"] { background: #ffffff; }
 </style>
 """
@@ -212,6 +216,50 @@ def image_thumbnails(names: tuple[str, ...]) -> dict[str, str]:
 
 def by_image(records: list[dict]) -> dict[str, dict]:
     return {record["image"]: record for record in records}
+
+
+@st.cache_data(show_spinner=False)
+def ground_truth_boxes(names: tuple[str, ...]) -> dict[str, list[list[float]]]:
+    """Boîtes vérité-terrain ramenées dans le repère 800/1333 des prédictions."""
+    truth: dict[str, list[list[float]]] = {}
+    for name in names:
+        with Image.open(DATA_DIR / "PNGImages" / name) as image:
+            scale = resize_scale(*image.size)
+        truth[name] = (np.asarray(mask_boxes(name), dtype=float) * scale).tolist()
+    return truth
+
+
+def metrics_at_threshold(
+    records: dict[str, dict],
+    gt_by_image: dict[str, list[list[float]]],
+    threshold: float,
+    iou_threshold: float = 0.5,
+) -> dict[str, float | int]:
+    """Recalcule TP/FP/FN, précision et rappel au seuil de confiance courant."""
+    total_gt = total_tp = total_fp = 0
+    for name, gt in gt_by_image.items():
+        record = records.get(name, {})
+        boxes = np.asarray(record.get("boxes", []), dtype=float).reshape(-1, 4)
+        scores = np.asarray(record.get("scores", []), dtype=float).reshape(-1)
+        labels = np.asarray(record.get("labels", []), dtype=int).reshape(-1)
+        keep = scores >= threshold
+        if labels.size:
+            keep &= labels == 1
+        result = match_detections(
+            gt, boxes[keep], scores[keep], iou_threshold=iou_threshold
+        )
+        total_gt += len(gt)
+        total_tp += int(result["tp"].sum())
+        total_fp += int(result["fp"].sum())
+    return {
+        "threshold": threshold,
+        "num_gt": total_gt,
+        "tp": total_tp,
+        "fp": total_fp,
+        "fn": total_gt - total_tp,
+        "precision": total_tp / max(total_tp + total_fp, 1),
+        "recall": total_tp / max(total_gt, 1),
+    }
 
 
 def legend_item(color: str, label: str) -> str:
@@ -335,15 +383,17 @@ def render_explorer(
     )
 
 
-def render_compare(metrics: dict) -> None:
+def render_compare(metrics: dict, live: dict, threshold: float) -> None:
     baseline = metrics["baseline"]
     fine = metrics["fine_tuned"]
+    base_live = live["baseline"]
+    fine_live = live["fine_tuned"]
 
     cols = st.columns(3)
     with cols[0]:
         st.markdown(
             kpi_card(
-                "Score global",
+                "AP@0.50",
                 f"{fine['ap50']:.4f}",
                 f"modèle de départ : {baseline['ap50']:.4f}",
                 COLORS["fine"],
@@ -355,8 +405,8 @@ def render_compare(metrics: dict) -> None:
         st.markdown(
             kpi_card(
                 "Précision",
-                f"{fine['precision']:.4f}",
-                f"modèle de départ : {baseline['precision']:.4f}",
+                f"{fine_live['precision']:.4f}",
+                f"modèle de départ : {base_live['precision']:.4f}",
                 "#7c3aed",
                 "check",
             ),
@@ -366,8 +416,8 @@ def render_compare(metrics: dict) -> None:
         st.markdown(
             kpi_card(
                 "Rappel",
-                f"{fine['recall']:.4f}",
-                f"modèle de départ : {baseline['recall']:.4f}",
+                f"{fine_live['recall']:.4f}",
+                f"modèle de départ : {base_live['recall']:.4f}",
                 COLORS["gt"],
                 "scan",
             ),
@@ -378,22 +428,44 @@ def render_compare(metrics: dict) -> None:
         [
             {
                 "Modèle": "Modèle de départ (COCO)",
-                "Score global": round(baseline["ap50"], 4),
-                "Précision": round(baseline["precision"], 4),
-                "Rappel": round(baseline["recall"], 4),
+                "AP@0.50": round(baseline["ap50"], 4),
+                "Précision": round(base_live["precision"], 4),
+                "Rappel": round(base_live["recall"], 4),
             },
             {
                 "Modèle": "Modèle entraîné",
-                "Score global": round(fine["ap50"], 4),
-                "Précision": round(fine["precision"], 4),
-                "Rappel": round(fine["recall"], 4),
+                "AP@0.50": round(fine["ap50"], 4),
+                "Précision": round(fine_live["precision"], 4),
+                "Rappel": round(fine_live["recall"], 4),
             },
         ]
     )
     st.markdown(section_title("Tableau comparatif", "layers"), unsafe_allow_html=True)
-    st.dataframe(table, hide_index=True, use_container_width=True)
+    with st.container(key="compare_table"):
+        st.dataframe(
+            table,
+            hide_index=True,
+            width="stretch",
+            column_config={
+                "Modèle": st.column_config.TextColumn("Modèle", alignment="left"),
+                "AP@0.50": st.column_config.NumberColumn(
+                    "AP@0.50", format="%.4f", alignment="center"
+                ),
+                "Précision": st.column_config.NumberColumn(
+                    "Précision", format="%.4f", alignment="center"
+                ),
+                "Rappel": st.column_config.NumberColumn(
+                    "Rappel", format="%.4f", alignment="center"
+                ),
+            },
+        )
 
-    chart_data = table.set_index("Modèle")[["Score global", "Précision", "Rappel"]].T
+    st.caption(
+        f"Précision et rappel recalculés au seuil de confiance {threshold:.2f} · "
+        "AP@0.50 : moyenne par image (interpolation 11 points) sur toutes les détections."
+    )
+
+    chart_data = table.set_index("Modèle")[["AP@0.50", "Précision", "Rappel"]].T
     st.markdown(section_title("Vue d’ensemble", "chart"), unsafe_allow_html=True)
     st.bar_chart(chart_data, height=280)
 
@@ -402,15 +474,15 @@ def render_compare(metrics: dict) -> None:
         st.image(str(PR_CURVE_PATH), width=700)
 
 
-def render_errors(errors: dict) -> None:
-    base_fp = len(errors["baseline"]["false_positives"])
-    fine_fp = len(errors["fine_tuned"]["false_positives"])
-    missed = len(errors["fine_tuned"]["missed"])
+def render_errors(live: dict, threshold: float) -> None:
+    base_fp = int(live["baseline"]["fp"])
+    fine_fp = int(live["fine_tuned"]["fp"])
+    missed = int(live["fine_tuned"]["fn"])
     reduction = base_fp - fine_fp
     reduction_pct = (reduction / base_fp * 100) if base_fp else 0.0
     max_fp = max(base_fp, fine_fp, 1)
 
-    st.markdown(section_title("Analyse des erreurs", "alert"), unsafe_allow_html=True)
+    st.markdown(section_title("Chiffres clés", "chart"), unsafe_allow_html=True)
     missed_caption = (
         "piétons annotés non trouvés"
         if missed
@@ -449,11 +521,15 @@ def render_errors(errors: dict) -> None:
         "</div>",
         unsafe_allow_html=True,
     )
+    st.caption(
+        f"Faux positifs et détections manquées recalculés au seuil de confiance "
+        f"{threshold:.2f}."
+    )
 
     if ERROR_GALLERY_PATH.exists():
         st.markdown(section_title("Exemples", "image"), unsafe_allow_html=True)
-        st.image(str(ERROR_GALLERY_PATH), use_container_width=True)
-        caption = "Rouge = faux positif"
+        st.image(str(ERROR_GALLERY_PATH), width="stretch")
+        caption = "Rouge = faux positif · galerie générée au seuil 0,0"
         if missed:
             caption += " · Magenta = détection manquée"
         st.caption(caption)
@@ -488,9 +564,11 @@ def main() -> None:
     fine_by_image = by_image(load_json(PREDICTIONS_PATH))
     base_by_image = by_image(load_json(BASELINE_PATH)) if BASELINE_PATH.exists() else {}
     metrics = load_json(METRICS_PATH) if METRICS_PATH.exists() else None
-    errors = load_json(ERRORS_PATH) if ERRORS_PATH.exists() else None
 
     st.sidebar.markdown(section_title("Image de test", "image"), unsafe_allow_html=True)
+    st.sidebar.caption(
+        f"{len(test_names)} images du split test — non vues à l’entraînement."
+    )
 
     names = tuple(test_names)
     thumbnails = image_thumbnails(names)
@@ -529,22 +607,21 @@ def main() -> None:
         0.0, 1.0, 0.5, 0.05,
     )
 
-    st.sidebar.markdown(section_title("Couleurs affichées", "layers"), unsafe_allow_html=True)
+    st.sidebar.markdown(section_title("Affichage", "image"), unsafe_allow_html=True)
     show_gt = st.sidebar.checkbox(":material/check_circle: Vérité-terrain", value=True)
     show_fine = st.sidebar.checkbox(":material/track_changes: Modèle entraîné", value=True)
     show_base = st.sidebar.checkbox(":material/layers: Modèle de départ (COCO)", value=True)
-
-    st.sidebar.markdown(section_title("Affichage", "image"), unsafe_allow_html=True)
     show_original = st.sidebar.checkbox(":material/compare: Image originale à côté", value=False)
-    st.sidebar.markdown("---")
-    st.sidebar.caption(
-        "Astuce : commencez par le seuil 0,50, puis augmentez-le pour ne garder "
-        "que les détections les plus confiantes."
-    )
 
     tab_explore, tab_compare, tab_errors = st.tabs(
         ["Explorer", "Comparer", "Erreurs"]
     )
+
+    truth = ground_truth_boxes(names)
+    live = {
+        "baseline": metrics_at_threshold(base_by_image, truth, threshold),
+        "fine_tuned": metrics_at_threshold(fine_by_image, truth, threshold),
+    }
 
     with tab_explore:
         original = Image.open(DATA_DIR / "PNGImages" / name).convert("RGB")
@@ -564,13 +641,13 @@ def main() -> None:
 
     with tab_compare:
         if metrics:
-            render_compare(metrics)
+            render_compare(metrics, live, threshold)
         else:
             st.info("Les résultats ne sont pas encore disponibles.")
 
     with tab_errors:
-        if errors:
-            render_errors(errors)
+        if metrics:
+            render_errors(live, threshold)
         else:
             st.info("L’analyse des erreurs n’est pas encore disponible.")
 

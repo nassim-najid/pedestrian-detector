@@ -1,4 +1,4 @@
-"""Évaluation finale : baseline COCO vs modèle fine-tuné.
+r"""Évaluation finale : baseline COCO vs modèle fine-tuné.
 
 Génère, à partir de ``data/splits.json`` et des prédictions sauvegardées :
 
