@@ -168,7 +168,7 @@ def plot_fp_per_image(metrics: dict, path: Path) -> None:
     ax.set_xticks(x)
     ax.set_xticklabels(names, rotation=30, ha="right", fontsize=12)
     ax.set_ylabel("Faux positifs", fontsize=13)
-    ax.set_title("Faux positifs par image (test, seuil 0.0)", fontsize=16)
+    ax.set_title("Faux positifs par image (test, seuil 0.05)", fontsize=16)
     ax.legend(loc="upper right", ncol=2, frameon=False, fontsize=13)
     _clean(ax)
     fig.tight_layout()

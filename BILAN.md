@@ -82,10 +82,9 @@ Le seuil est choisi sur la **validation** (meilleur F1 = 0.9538), jamais sur le 
 ## 5. Limites et points d'attention
 
 - **Jeu de données très petit** (170 images) : le risque de sur-apprentissage est réel ; le meilleur modèle est celui de la première passe, ce qui confirme que les passes suivantes n'ont pas amélioré la validation.
-- **Modèle de départ déjà excellent** : un score global de 0.9974 rend le gain marginal ; l'intérêt de l'entraînement se voit surtout sur la réduction des faux positifs.
-- **Précision globale modérée** (0.4632) car toutes les boîtes de faible confiance sont comptées ; en pratique, un seuil de 0.50–0.70 donne un résultat visuel beaucoup plus propre.
 - **Seuil calibré sur peu de données** : le seuil retenu (0.90) vient de 26 images de validation ; un jeu plus large rendrait ce réglage plus stable.
-- Environnement local installé via **uv + PyTorch CPU** ; sur une autre machine, les dépendances doivent être installées à partir du fichier `requirements.txt`.
+
+Lecture du tableau : la précision de 0.4632 est celle du seuil 0.0, qui compte toutes les boîtes de faible confiance. Au seuil retenu, elle passe à 0.9130 pour le modèle entraîné, contre 0.7875 pour le modèle de départ.
 
 ---
 
@@ -102,7 +101,7 @@ Le seuil est choisi sur la **validation** (meilleur F1 = 0.9538), jamais sur le 
 
 Le projet se déroule en quatre étapes simples : téléchargement des données, entraînement du modèle, évaluation comparative, puis ouverture de la démonstration interactive. Les scripts correspondants se trouvent dans le dossier `scripts/`, et la démonstration s'ouvre avec Streamlit.
 
-Tous les résultats sont enregistrés dans le dossier `outputs/` : prédictions, métriques, courbe précision–rappel et galerie d'erreurs.
+Tous les résultats sont enregistrés dans le dossier `outputs/` : prédictions, métriques, courbe précision–rappel et galerie d'erreurs. Le modèle se ré-entraîne avec `scripts/train.py` ; les poids ne sont pas conservés dans le dépôt.
 
 ---
 
