@@ -59,8 +59,10 @@ def main() -> None:
     for split, split_names in splits.items():
         print(f"Split {split:5s} : {len(split_names):3d} images")
 
-    # Quelques exemples avec les boîtes vérité-terrain
-    fig, axes = plt.subplots(3, 2, figsize=(12, 14))
+    # Quelques exemples avec les boîtes vérité-terrain.
+    # Figure calibrée pour être insérée à environ 11 cm de large dans le
+    # rapport : les libellés gardent leur taille lisible à l'impression.
+    fig, axes = plt.subplots(3, 2, figsize=(4.4, 5.15), dpi=300)
     for row, split in enumerate(("train", "val", "test")):
         for col, name in enumerate(splits[split][:2]):
             ax = axes[row, col]
@@ -72,16 +74,16 @@ def main() -> None:
                         (x1, y1),
                         x2 - x1,
                         y2 - y1,
-                        linewidth=2,
+                        linewidth=1.0,
                         edgecolor="lime",
                         facecolor="none",
                     )
                 )
-            ax.set_title(f"{split}: {name}")
+            ax.set_title(f"{split}: {name}", fontsize=7)
             ax.axis("off")
-    fig.tight_layout()
+    fig.tight_layout(pad=0.3)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUTPUT, dpi=120)
+    fig.savefig(OUTPUT, dpi=300)
     print("Figure sauvegardée :", OUTPUT)
 
 
