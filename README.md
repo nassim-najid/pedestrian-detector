@@ -10,7 +10,7 @@ Adapter un détecteur entraîné sur COCO à la classe `person` sur un petit jeu
 
 - **Nassim Najid** ([nassim-najid](https://github.com/nassim-najid)) : mise en place du dépôt, préparation du jeu de données Penn-Fudan (téléchargement, lecture des annotations/masques, génération du split train/val/test).
 - **Anas Bahraoui** ([Anas127](https://github.com/Anas127)) : intégration des références TorchVision, implémentation du dataset PyTorch, adaptation et entraînement du modèle Faster R-CNN, génération des prédictions.
-- **anass10i** ([anass10i](https://github.com/anass10i)) : implémentation des métriques d'évaluation (IoU, precision, recall, AP@0.50), comparaison baseline/fine-tuning, analyse des erreurs et réalisation de l'interface de démonstration Streamlit.
+- **Anass Achraoui** ([anass10i](https://github.com/anass10i)) : implémentation des métriques d'évaluation (IoU, precision, recall, AP@0.50), comparaison baseline/fine-tuning, analyse des erreurs et réalisation de l'interface de démonstration Streamlit.
 
 ## Dépendances
 
