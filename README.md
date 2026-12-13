@@ -12,24 +12,31 @@ Adapter un détecteur entraîné sur COCO à la classe `person` sur un petit jeu
 - **Anas Bahraoui** ([Anas127](https://github.com/Anas127)) : intégration des références TorchVision, implémentation du dataset PyTorch, adaptation et entraînement du modèle Faster R-CNN, génération des prédictions.
 - **anass10i** ([anass10i](https://github.com/anass10i)) : implémentation des métriques d'évaluation (IoU, precision, recall, AP@0.50), comparaison baseline/fine-tuning, analyse des erreurs et réalisation de l'interface de démonstration Streamlit.
 
-## Structure
+## Dépendances
 
-```text
-data/               # dataset local (non versionné)
-notebooks/          # notebooks d'exploration et de démonstration
-src/                # code source (dataset, annotations, métriques)
-scripts/            # scripts utilitaires (téléchargement, entraînement, évaluation)
-references/detection/  # fichiers du tutoriel TorchVision
-checkpoints/        # poids sauvegardés (non versionnés)
-outputs/            # prédictions, métriques et figures de la partie C
-app.py              # démo Streamlit
-```
+Python **3.10+** (développé avec Python 3.13.5). La liste complète et les versions minimales sont dans [`requirements.txt`](requirements.txt) :
+
+| Paquet | Usage |
+|---|---|
+| `torch`, `torchvision` | Faster R-CNN, entraînement et inférence |
+| `numpy` | calculs numériques, IoU |
+| `pandas` | tableaux de l'interface Streamlit |
+| `Pillow` | lecture des images et des masques |
+| `matplotlib` | figures et courbes |
+| `streamlit` | interface de démonstration |
+
+`jupyter` n'est utile que pour ouvrir d'éventuels notebooks.
 
 ## Installation
 
 ```bash
 python -m venv .venv
-.venv\Scripts\activate        # Windows
+
+# Windows
+.venv\Scripts\activate
+# macOS / Linux
+# source .venv/bin/activate
+
 pip install -r requirements.txt
 ```
 
@@ -37,13 +44,46 @@ Le code est conçu pour tourner d'abord en local (CPU ou GPU), puis sur Google C
 
 PyTorch et TorchVision ne sont nécessaires que pour l'entraînement et l'évaluation ; la préparation des données fonctionne avec `numpy`, `Pillow` et `matplotlib` uniquement.
 
-## Évaluation et démonstration
+## Données
+
+Le dataset Penn-Fudan n'est pas inclus (environ 53 Mo). Il se télécharge et s'extrait automatiquement :
 
 ```bash
-.venv\Scripts\python.exe scripts\evaluate.py       # métriques, baseline, PR, analyse d'erreurs
-.venv\Scripts\python.exe scripts/make_report_figures.py    # figures 4 à 7 du rapport → outputs/fig*.png
-.venv\Scripts\python.exe -m streamlit run app.py    # interface graphique
+python scripts/download_data.py
 ```
+
+Le script place les images et les masques dans `data/PennFudanPed/`.
+
+Le découpage train/val/test est ensuite régénéré de façon déterministe (`seed=42`) :
+
+```bash
+python scripts/inspect_data.py
+```
+
+Cette commande crée `data/splits.json` s'il n'existe pas déjà et une figure de contrôle dans `outputs/gt_examples.png`.
+
+## Entraînement
+
+Les poids entraînés ne sont pas inclus. L'entraînement est donc nécessaire pour générer les prédictions utilisées par l'évaluation et la démo :
+
+```bash
+python scripts/train.py            # GPU si disponible, sinon CPU
+python scripts/train.py --resume   # reprend depuis checkpoints/last.pth
+```
+
+Le meilleur modèle est sauvegardé dans `checkpoints/fasterrcnn_pedestrian.pth`, puis les prédictions de validation et de test dans `outputs/predictions_val.json` et `outputs/predictions_test.json`.
+
+## Évaluation et démonstration
+
+Après l'entraînement :
+
+```bash
+python scripts/evaluate.py                    # métriques, baseline, PR, analyse d'erreurs
+python scripts/make_report_figures.py         # figures 4 à 7 du rapport → outputs/fig*.png
+python -m streamlit run app.py                # interface graphique
+```
+
+L'interface ne recharge pas le modèle : elle lit les prédictions et les métriques générées dans `outputs/` par les scripts ci-dessus. Elle fonctionne donc sans GPU, mais nécessite que le pipeline ait été exécuté.
 
 Résultats sur le split test (25 images, 63 piétons, IoU = 0.50) :
 
@@ -57,7 +97,7 @@ Les scores de précision/rappel du tableau sont mesurés au seuil 0.0 (toutes le
 ### Extension : effet du seuil de confiance
 
 ```bash
-.venv\Scripts\python.exe scripts\threshold_sweep.py   # → outputs/threshold_sweep.json + threshold_sweep.png
+python scripts/threshold_sweep.py   # → outputs/threshold_sweep.json + threshold_sweep.png
 ```
 
 Le script balaie les seuils de 0.00 à 0.95 (pas de 0.05) sur le test pour les deux modèles, et retient un seuil sur la **validation** (meilleur F1), sans regarder le test :
