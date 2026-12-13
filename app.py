@@ -443,15 +443,15 @@ def render_explorer(
     if show_original:
         col_original, col_annotated = st.columns(2)
         with col_original:
-            st.markdown(section_title("Image brute", "image"), unsafe_allow_html=True)
+            st.markdown(section_title("Image d’origine", "image"), unsafe_allow_html=True)
             st.image(original, width="stretch")
         with col_annotated:
-            st.markdown(section_title("Image annotée", "scan"), unsafe_allow_html=True)
+            st.markdown(section_title("Détections", "scan"), unsafe_allow_html=True)
             st.image(annotated, width="stretch")
     else:
         _, col_annotated, _ = st.columns([1, 2, 1])
         with col_annotated:
-            st.markdown(section_title("Image annotée", "scan"), unsafe_allow_html=True)
+            st.markdown(section_title("Détections", "scan"), unsafe_allow_html=True)
             st.image(annotated, width="stretch")
 
     st.markdown(
@@ -760,7 +760,7 @@ def main() -> None:
     show_gt = st.sidebar.checkbox(":material/check_circle: Vérité-terrain", value=True)
     show_fine = st.sidebar.checkbox(":material/track_changes: Modèle entraîné", value=True)
     show_base = st.sidebar.checkbox(":material/layers: Modèle de départ (COCO)", value=True)
-    show_original = st.sidebar.checkbox(":material/compare: Image originale à côté", value=False)
+    show_original = st.sidebar.checkbox(":material/compare: Afficher l’image d’origine", value=False)
 
     tab_explore, tab_compare, tab_errors = st.tabs(
         ["Explorer", "Comparer", "Erreurs"]

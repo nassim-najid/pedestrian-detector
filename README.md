@@ -112,7 +112,7 @@ Le script balaie les seuils de 0.00 à 0.95 (pas de 0.05) sur le test pour les d
 
 Seuil retenu sur la validation : **0.90** (F1 = 0.9538). Sur le test il donne précision **0.9130**, rappel **1.0000** et **6 faux positifs** au lieu de 73 à 0.0, sans piéton manqué. L'onglet **Comparer** recalcule précision, rappel, faux positifs et piétons manqués au seuil choisi dans la barre latérale, et trace ces courbes ; la galerie de l'onglet **Erreurs** reste générée au seuil 0.0 et le précise.
 
-L’interface `app.py` est guidée en trois onglets : **Explorer** (image annotée + légende), **Comparer** (cartes de métriques, tableau, graphique et courbe PR) et **Erreurs** (faux positifs, galerie).
+L’interface `app.py` est guidée en trois onglets : **Explorer** (image d’origine et détections + légende), **Comparer** (cartes de métriques, tableau, graphique et courbe PR) et **Erreurs** (faux positifs, galerie).
 
 Les artéfacts sont dans `outputs/` : `metrics.json`, `pr_curve.png`, `error_analysis.json`, `error_gallery.png`, `baseline_predictions_test.json`, `threshold_sweep.json`, `threshold_sweep.png` et les figures du rapport `fig4_metrics.png`, `fig5_fp_per_image.png`, `fig6_qualitative.png`, `fig7_gallery.png`.
 
