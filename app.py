@@ -32,7 +32,6 @@ BASELINE_PATH = ROOT / "outputs" / "baseline_predictions_test.json"
 METRICS_PATH = ROOT / "outputs" / "metrics.json"
 PR_CURVE_PATH = ROOT / "outputs" / "pr_curve.png"
 ERROR_GALLERY_PATH = ROOT / "outputs" / "error_gallery.png"
-THRESHOLD_SWEEP_PATH = ROOT / "outputs" / "threshold_sweep.json"
 
 COLORS = {
     "gt": "#16a34a",   # vert
@@ -161,9 +160,48 @@ CSS = """
   .st-key-image_picker_shell [data-testid="stElementToolbar"] {
     display: none !important;
   }
-  /* Tableau comparatif : masquer la barre d'actions qui apparaît au survol. */
-  .st-key-compare_table [data-testid="stElementToolbar"],
-  .st-key-threshold_table [data-testid="stElementToolbar"] {
+  /* Tableaux statiques : en-têtes alignés au choix, sans barre d'actions. */
+  .table-card {
+    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px;
+    overflow: hidden; margin-bottom: 6px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  }
+  .table-card table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  .table-card th,
+  .table-card td { padding: 11px 16px; border-bottom: 1px solid #eef2f7; }
+  .table-card thead th {
+    background: #f8fafc; font-weight: 700; color: #0f172a !important;
+  }
+  .table-card tbody tr:last-child td { border-bottom: none; }
+  .table-card tbody tr:hover td { background: #f8fafc; }
+  .table-card .align-left { text-align: left; }
+  .table-card .align-center { text-align: center; }
+  /* Pas de bandeau vide au-dessus du titre et de la première section latérale. */
+  [data-testid="stMainBlockContainer"] { padding-top: 0.75rem; }
+  /* Barre latérale repliée : libérer la place du bandeau blanc de la flèche. */
+  .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"])
+    [data-testid="stMainBlockContainer"] {
+    padding-top: 4.25rem;
+  }
+  section[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {
+    height: 0; min-height: 0; margin: 0; padding: 0; overflow: visible;
+  }
+  section[data-testid="stSidebar"] [data-testid="stLogoSpacer"] { display: none; }
+  section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] {
+    position: absolute; top: 8px; right: 10px; z-index: 10;
+  }
+  /* Tout tient dans la barre latérale : pas de barre de défilement visible. */
+  section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+    padding-bottom: 1rem;
+  }
+  section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
+    scrollbar-width: none;
+  }
+  section[data-testid="stSidebar"] [data-testid="stSidebarContent"]::-webkit-scrollbar {
+    display: none;
+  }
+  /* Graphique du seuil : pas de barre d'outils au survol. */
+  .st-key-threshold_curve [data-testid="stElementToolbar"] {
     display: none !important;
   }
   section[data-testid="stSidebar"] { background: #ffffff; }
@@ -195,6 +233,32 @@ def icon(name: str, size: int = 18) -> str:
 
 def section_title(text: str, name: str) -> str:
     return f'<div class="section-title">{icon(name)} {html.escape(text)}</div>'
+
+
+def html_table(
+    headers: list[str],
+    rows: list[list[str]],
+    header_align: list[str],
+    body_align: list[str],
+) -> str:
+    """Tableau HTML statique avec un alignement explicite par colonne."""
+    head = "".join(
+        f'<th class="align-{align}">{html.escape(label)}</th>'
+        for label, align in zip(headers, header_align)
+    )
+    body = "".join(
+        "<tr>"
+        + "".join(
+            f'<td class="align-{align}">{html.escape(value)}</td>'
+            for value, align in zip(row, body_align)
+        )
+        + "</tr>"
+        for row in rows
+    )
+    return (
+        '<div class="table-card"><table>'
+        f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>"
+    )
 
 
 @st.cache_data(show_spinner=False)
@@ -415,7 +479,6 @@ def render_compare(
     live: dict,
     threshold: float,
     sweep: pd.DataFrame,
-    validation: dict,
 ) -> None:
     baseline = metrics["baseline"]
     fine = metrics["fine_tuned"]
@@ -474,24 +537,24 @@ def render_compare(
         ]
     )
     st.markdown(section_title("Tableau comparatif", "layers"), unsafe_allow_html=True)
-    with st.container(key="compare_table"):
-        st.dataframe(
-            table,
-            hide_index=True,
-            width="stretch",
-            column_config={
-                "Modèle": st.column_config.TextColumn("Modèle", alignment="left"),
-                "AP@0.50": st.column_config.NumberColumn(
-                    "AP@0.50", format="%.4f", alignment="center"
-                ),
-                "Précision": st.column_config.NumberColumn(
-                    "Précision", format="%.4f", alignment="center"
-                ),
-                "Rappel": st.column_config.NumberColumn(
-                    "Rappel", format="%.4f", alignment="center"
-                ),
-            },
-        )
+    compare_rows = [
+        [
+            row["Modèle"],
+            f'{row["AP@0.50"]:.4f}',
+            f'{row["Précision"]:.4f}',
+            f'{row["Rappel"]:.4f}',
+        ]
+        for _, row in table.iterrows()
+    ]
+    st.markdown(
+        html_table(
+            ["Modèle", "AP@0.50", "Précision", "Rappel"],
+            compare_rows,
+            ["left", "center", "center", "center"],
+            ["left", "center", "center", "center"],
+        ),
+        unsafe_allow_html=True,
+    )
 
     st.caption(
         f"Précision et rappel recalculés au seuil de confiance {threshold:.2f} · "
@@ -518,7 +581,8 @@ def render_compare(
             "Rappel (départ)",
         ]
     ]
-    st.line_chart(curve, height=300)
+    with st.container(key="threshold_curve"):
+        st.line_chart(curve, height=300)
 
     key_rows = [0.0, 0.25, 0.5, 0.75, 0.9]
     key_table = sweep[sweep["Seuil"].isin(key_rows)][
@@ -532,36 +596,33 @@ def render_compare(
         ]
     ]
     with st.container(key="threshold_table"):
-        st.dataframe(
-            key_table,
-            hide_index=True,
-            width="stretch",
-            column_config={
-                "Seuil": st.column_config.NumberColumn("Seuil", format="%.2f"),
-                "Précision (entraîné)": st.column_config.NumberColumn(
-                    "Précision", format="%.4f"
-                ),
-                "Rappel (entraîné)": st.column_config.NumberColumn(
-                    "Rappel", format="%.4f"
-                ),
-                "FP (entraîné)": st.column_config.NumberColumn("Faux positifs"),
-                "FN (entraîné)": st.column_config.NumberColumn("Piétons manqués"),
-                "FP (départ)": st.column_config.NumberColumn(
-                    "Faux positifs (départ)"
-                ),
-            },
-        )
-
-    st.caption(
-        f"Seuil courant : {threshold:.2f} → précision {fine_live['precision']:.4f}, "
-        f"{fine_live['fp']} faux positifs, {fine_live['fn']} piéton(s) manqué(s). "
-        "Le seuil ne change pas l’AP@0.50, qui reste un score global de classement."
-    )
-    selected = validation.get("best_f1_threshold")
-    if selected is not None:
-        st.caption(
-            f"Seuil retenu sur la validation (meilleur F1) : {selected:.2f} "
-            f"(F1 = {validation['best_f1']:.4f}) — choisi sans regarder le test."
+        threshold_headers = [
+            "Seuil",
+            "Précision",
+            "Rappel",
+            "Faux positifs",
+            "Piétons manqués",
+            "Faux positifs (départ)",
+        ]
+        threshold_rows = [
+            [
+                f'{row["Seuil"]:.2f}',
+                f'{row["Précision (entraîné)"]:.4f}',
+                f'{row["Rappel (entraîné)"]:.4f}',
+                f'{int(row["FP (entraîné)"])}',
+                f'{int(row["FN (entraîné)"])}',
+                f'{int(row["FP (départ)"])}',
+            ]
+            for _, row in key_table.iterrows()
+        ]
+        st.markdown(
+            html_table(
+                threshold_headers,
+                threshold_rows,
+                ["center"] * len(threshold_headers),
+                ["center"] * len(threshold_headers),
+            ),
+            unsafe_allow_html=True,
         )
 
 
@@ -620,10 +681,7 @@ def render_errors(live: dict, threshold: float) -> None:
     if ERROR_GALLERY_PATH.exists():
         st.markdown(section_title("Exemples", "image"), unsafe_allow_html=True)
         st.image(str(ERROR_GALLERY_PATH), width="stretch")
-        caption = "Rouge = faux positif · galerie générée au seuil 0,0"
-        if missed:
-            caption += " · Magenta = détection manquée"
-        st.caption(caption)
+        st.caption("Rouge = faux positif")
 
 
 def main() -> None:
@@ -714,8 +772,6 @@ def main() -> None:
         "fine_tuned": metrics_at_threshold(fine_by_image, truth, threshold),
     }
     sweep = threshold_sweep(fine_by_image, base_by_image, truth)
-    sweep_info = load_json(THRESHOLD_SWEEP_PATH) if THRESHOLD_SWEEP_PATH.exists() else {}
-    validation = sweep_info.get("validation", {})
 
     with tab_explore:
         original = Image.open(DATA_DIR / "PNGImages" / name).convert("RGB")
@@ -735,7 +791,7 @@ def main() -> None:
 
     with tab_compare:
         if metrics:
-            render_compare(metrics, live, threshold, sweep, validation)
+            render_compare(metrics, live, threshold, sweep)
         else:
             st.info("Les résultats ne sont pas encore disponibles.")
 
