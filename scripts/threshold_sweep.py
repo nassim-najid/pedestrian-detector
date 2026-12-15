@@ -60,7 +60,7 @@ def load_predictions(path: Path) -> dict[str, dict]:
 
 
 def ground_truth(names: list[str]) -> dict[str, np.ndarray]:
-    """Boîtes vérité-terrain dans le repère 800/1333 des prédictions."""
+    """Boîtes des piétons annotés dans le repère 800/1333 des prédictions."""
     truth: dict[str, np.ndarray] = {}
     for name in names:
         with Image.open(DATA_DIR / "PNGImages" / name) as image:

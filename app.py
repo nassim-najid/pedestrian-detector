@@ -286,7 +286,7 @@ def by_image(records: list[dict]) -> dict[str, dict]:
 
 @st.cache_data(show_spinner=False)
 def ground_truth_boxes(names: tuple[str, ...]) -> dict[str, list[list[float]]]:
-    """Boîtes vérité-terrain ramenées dans le repère 800/1333 des prédictions."""
+    """Boîtes des piétons annotés ramenées dans le repère 800/1333 des prédictions."""
     truth: dict[str, list[list[float]]] = {}
     for name in names:
         with Image.open(DATA_DIR / "PNGImages" / name) as image:
@@ -420,7 +420,7 @@ def render_explorer(
     base_boxes, base_scores = above_threshold(base_record, threshold)
 
     if show_gt:
-        overlay_boxes(annotated, gt_boxes, None, COLORS["gt"], "réel")
+        overlay_boxes(annotated, gt_boxes, None, COLORS["gt"], "annoté")
     if show_fine:
         overlay_boxes(
             annotated,
@@ -456,7 +456,7 @@ def render_explorer(
 
     st.markdown(
         '<div class="legend-bar">'
-        + legend_item(COLORS["gt"], "Piéton réel")
+        + legend_item(COLORS["gt"], "Piétons annotés")
         + legend_item(COLORS["fine"], "Modèle entraîné")
         + legend_item(COLORS["base"], "Modèle de départ")
         + "</div>",
@@ -757,7 +757,7 @@ def main() -> None:
     )
 
     st.sidebar.markdown(section_title("Affichage", "image"), unsafe_allow_html=True)
-    show_gt = st.sidebar.checkbox(":material/check_circle: Vérité-terrain", value=True)
+    show_gt = st.sidebar.checkbox(":material/check_circle: Piétons annotés", value=True)
     show_fine = st.sidebar.checkbox(":material/track_changes: Modèle entraîné", value=True)
     show_base = st.sidebar.checkbox(":material/layers: Modèle de départ (COCO)", value=True)
     show_original = st.sidebar.checkbox(":material/compare: Afficher l’image d’origine", value=False)

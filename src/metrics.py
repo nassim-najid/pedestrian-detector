@@ -133,7 +133,7 @@ def evaluate_records(
 
     ``records`` : liste de ``{"image", "boxes", "scores", "labels"}`` (voir
     ``outputs/predictions_test.json``). ``gt_by_image`` associe chaque nom
-    d'image à ses boîtes vérité-terrain dans le même repère.
+    d'image à ses boîtes des piétons annotés dans le même repère.
     """
     predictions = {record["image"]: record for record in records}
     per_image: list[dict] = []

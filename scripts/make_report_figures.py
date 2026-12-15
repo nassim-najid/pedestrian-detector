@@ -11,7 +11,7 @@ Sorties :
   modèles ;
 * ``outputs/fig5_fp_per_image.png`` : faux positifs par image, neuf images du
   tableau 4 ;
-* ``outputs/fig6_qualitative.png`` : deux images de test, vérité-terrain et
+* ``outputs/fig6_qualitative.png`` : deux images de test, piétons annotés et
   boîtes des deux modèles au seuil 0,90 ;
 * ``outputs/fig7_gallery.png`` : galerie de six images de test avec les boîtes
   du modèle entraîné au seuil 0,90.
@@ -210,7 +210,7 @@ def _load_image(name: str) -> tuple[Image.Image, float]:
 
 
 def plot_qualitative(path: Path) -> None:
-    """Figure 6 : deux images, vérité-terrain puis boîtes des deux modèles à 0,90."""
+    """Figure 6 : deux images, piétons annotés puis boîtes des deux modèles à 0,90."""
     fine_tuned = by_image(load_json(FINE_TUNED_PATH))
     baseline = by_image(load_json(BASELINE_PATH))
 

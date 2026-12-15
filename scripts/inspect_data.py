@@ -59,7 +59,7 @@ def main() -> None:
     for split, split_names in splits.items():
         print(f"Split {split:5s} : {len(split_names):3d} images")
 
-    # Quelques exemples avec les boîtes vérité-terrain.
+    # Quelques exemples avec les boîtes des piétons annotés.
     # Figure calibrée pour être insérée à environ 11 cm de large dans le
     # rapport : les libellés gardent leur taille lisible à l'impression.
     fig, axes = plt.subplots(3, 2, figsize=(4.4, 5.15), dpi=300)

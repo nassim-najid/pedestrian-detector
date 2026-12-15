@@ -47,7 +47,7 @@ def load_predictions(path: Path) -> list[dict]:
 
 
 def ground_truth(names: list[str]) -> dict[str, np.ndarray]:
-    """Boîtes vérité-terrain dans le repère 800/1333 des prédictions."""
+    """Boîtes des piétons annotés dans le repère 800/1333 des prédictions."""
     dataset = PennFudanDataset(DATA_DIR, names=names, transforms=get_transform(train=False))
     return {
         dataset.image_name(idx): dataset[idx][1]["boxes"].numpy()
